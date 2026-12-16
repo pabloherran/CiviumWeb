@@ -1,0 +1,168 @@
+# Roadmap de mejoras internas — Urvium Web (portal de gestión)
+
+Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, sin cambiar lo que ve ni lo que hace el administrador. Mismo espíritu que el `Roadmap.md` de la app. Se actualiza a medida que se completan tareas.
+
+## Reglas del roadmap
+
+1. **No se cambia nada visual**: ni colores, ni textos, ni tamaños, ni disposición de las páginas.
+2. **No se cambian flujos ni navegación**: cada botón lleva al mismo sitio, con los mismos diálogos y los mismos filtros en la URL.
+3. **El backend no cambia por la web**: el portal sigue usando los mismos endpoints con las mismas peticiones.
+4. Si una corrección produce un cambio que el usuario pueda notar, aunque sea mínimo, se marca como **⚠️ Requiere decisión** y no se hace sin aprobación.
+5. Cada tarea se cierra con: `npm run build` y `npm run lint` sin errores, tests en verde, prueba del caso afectado en el navegador y un commit propio. El hash del commit se anota en la tarea.
+
+**Estados:** `[ ]` pendiente · `[~]` en curso · `[x]` hecho · `⚠️` requiere decisión
+
+## Cómo se verifica cada fase
+
+1. **Compilación y lint limpios**: `tsc -b`, `vite build` y `oxlint`.
+2. **Tests en verde**, incluidos los de capturas (T3), que comparan cada página con su referencia píxel a píxel.
+3. **Peticiones idénticas**: en las páginas tocadas se comparan las peticiones del navegador antes y después. Solo pueden desaparecer peticiones repetidas, nunca cambiar las que quedan.
+4. **Recorrido en el navegador** con un admin municipal y con el super admin: listado con filtros, detalle, mapa, estadísticas, usuarios e invitaciones, municipios cliente y purga, solo mirando.
+
+---
+
+## Valoración actual: 6/10 (16/12/2026)
+
+**Lo que está bien:**
+
+- Es pequeña y legible: unas 4.000 líneas de TypeScript sin dependencias innecesarias.
+- Los errores tienen un único sitio (`getErrorMessage`) y nunca se enseña un código HTTP en crudo.
+- Los filtros viven en la URL y la sesión caducada (401) se gestiona en un solo interceptor.
+- Las fotos se cargan con el token, sin exponerlas.
+- Las peticiones obsoletas se descartan con una bandera `cancelled` en casi todas las páginas.
+
+**Lo que la baja:**
+
+1. **Ningún test y ningún CI.** El único workflow (`deploy-firebase.yml`) está sin configurar y despliega en Firebase, pero la web se sirve desde Railway.
+2. **La misma lógica copiada cuatro veces**: la descarga de los nombres de municipios por provincia (W-R1). Además, cada vez que se entra en una página se vuelven a pedir los mismos cientos de municipios.
+3. **Sin cabeceras de seguridad ni de caché** en el servidor que sirve la web (`serve`). El portal se puede incrustar en otra web y los archivos se descargan de nuevo en cada visita.
+4. **Restos**: componentes y archivos que no se usan, un `README` con el dominio antiguo, `lang="en"` en una web en español y configuración de Firebase sin usar.
+
+---
+
+## Orden de ejecución propuesto
+
+| Fase | Objetivo | Tareas |
+|---|---|---|
+| 1. Base | Poder cambiar con seguridad | T1, T2, T3, H1 |
+| 2. Seguridad y rendimiento | Proteger el portal y cargar antes | S1, S2, R1, R2, R3 |
+| 3. Refactor interno | Código fácil de tocar | C1, C2, C3, C4 |
+| Decisiones | Solo con tu aprobación | D1, D2, D3, D4 |
+
+---
+
+## T. Tests e integración continua
+
+- [ ] **T1 · Integración continua en GitHub** — *Base*
+  - **Arreglo:** sustituir `deploy-firebase.yml` (sin configurar) por un workflow que, en cada push y pull request a `main`, haga `npm ci`, `npm run build` y `npm run lint` con la versión de Node de `.nvmrc`. Hoy `.nvmrc` dice 22 y el workflow usa 20.
+  - **Verificación:** sale en verde, y en rojo con un error de tipos metido a propósito.
+
+- [ ] **T2 · Tests unitarios** — *Base*
+  - **Arreglo:** Vitest con Testing Library, y MSW para simular el backend sin red. Lo primero que se cubre:
+    - `getErrorMessage`.
+    - El interceptor del 401: limpia la sesión y vuelve al login, salvo en el propio login.
+    - `AuthContext`: rechaza los roles que no son admin y conserva la sesión al recargar.
+    - Los filtros del listado leídos y escritos en la URL.
+    - Las acciones del detalle (asignar, quitar asignación, reabrir, borrar), comprobando la petición exacta que se envía.
+  - **Verificación:** se rompe algo a propósito y los tests tienen que fallar.
+
+- [ ] **T3 · Tests de capturas de las páginas** — *Base*
+  - **Arreglo:** Playwright con el backend simulado (MSW) y datos fijos: una captura de referencia de cada página y de sus diálogos, comparada píxel a píxel en cada pasada, como M2 en la app. Google Maps se sustituye por un recuadro fijo.
+  - Las referencias se graban en el mismo sistema operativo que el CI, porque los navegadores no dibujan igual en Windows y en Linux (lo mismo que pasó en M1 de la app).
+  - **Para qué:** demostrar que C1–C4 no cambian nada visible.
+
+## S. Seguridad
+
+- [ ] **S1 · Cabeceras de seguridad** — *Media*
+  - **Problema:** `serve` sirve la web sin cabeceras de seguridad. Otra página puede incrustar el portal en un `iframe` y engañar a un administrador para que pulse un botón (por ejemplo, «Eliminar»).
+  - **Arreglo:** un `public/serve.json`, que Vite copia a `dist/` y `serve` lee, con:
+    - `X-Frame-Options: DENY`
+    - `X-Content-Type-Options: nosniff`
+    - `Referrer-Policy: strict-origin-when-cross-origin`
+    - una `Permissions-Policy` restrictiva.
+  - **No cambia** nada visible. La política de contenido (CSP) va aparte, en D3.
+
+- [ ] **S2 · Restos de la sesión al caducar** — *Baja*
+  - **Problema:** al recibir un 401, el interceptor ([client.ts:32](src/api/client.ts:32)) borra el token, pero deja en `localStorage` los datos del usuario (`urvium_portal_user`: nombre, email, rol y municipio).
+  - **Arreglo:** borrar los dos, igual que hace `logout()`. Se ve lo mismo: se vuelve al login.
+
+## R. Rendimiento
+
+- [ ] **R1 · Nombres de municipios con una sola caché** — *Media*
+  - **Problema:**
+    - El listado ([IncidentsListPage.tsx:84](src/pages/IncidentsListPage.tsx:84)), las estadísticas, los usuarios y los municipios cliente copian la misma lógica: por cada provincia, pedir sus municipios con `limit=10000` para traducir los códigos INE.
+    - La caché vive dentro de cada página, así que al volver del detalle al listado se piden otra vez los mismos datos.
+  - **Arreglo:** un único hook `useMunicipalityNames`, con una caché compartida por toda la sesión del navegador. Las peticiones son las mismas, pero cada provincia se pide una sola vez.
+
+- [ ] **R2 · Caché de los archivos de la web** — *Media*
+  - **Problema:** los archivos de `assets/` llevan un hash en el nombre y no cambian nunca, pero se sirven sin `Cache-Control`. El navegador vuelve a pedirlos en cada visita.
+  - **Arreglo:** en el mismo `serve.json` de S1, `Cache-Control: public, max-age=31536000, immutable` para `assets/` y `no-cache` para `index.html`. Es la configuración que ya tiene `firebase.json`, pero en el servidor que se usa de verdad.
+
+- [ ] **R3 · Fotos sin descargar dos veces** — *Baja*
+  - `AuthenticatedImage` descarga la foto con axios cada vez que se monta.
+  - Con la tarea R3 del backend (`Cache-Control` en `/uploads`), el navegador ya la reutiliza sin tocar nada aquí. Esta tarea solo comprueba que es así y corrige el comentario obsoleto, que habla de `loadBitmapWithAuth` en Android, cuando la app ya usa Coil (C1 de la app).
+
+## C. Código y mantenimiento
+
+- [ ] **C1 · Dividir las páginas largas** — *Refactor*
+  - `UsersPage.tsx` (676 líneas), `StatisticsPage.tsx` (656) e `IncidentDetailPage.tsx` (487) mezclan carga de datos, diálogos y tablas.
+  - **Arreglo:** sacar sus piezas a componentes sin estado, con los mismos elementos y clases y en el mismo orden, como M3 en la app. Las capturas de T3 tienen que salir idénticas.
+
+- [ ] **C2 · Estilos escritos dentro del código** — *Baja*
+  - La leyenda del mapa ([IncidentsMapPage.tsx:117](src/pages/IncidentsMapPage.tsx:117)) lleva los colores y tamaños dentro de `style={...}`.
+  - **Arreglo:** pasarlos a clases de `index.css` con exactamente los mismos valores.
+
+- [ ] **C3 · Restos** — *Baja*
+  - **Borrar lo que no se usa:** `src/components/CiviumLogo.tsx`, `src/assets/vite.svg`, `public/icons.svg` y la carpeta `civium-web-portal/`, que solo tiene un `README` con el dominio antiguo `api.urvium.app`. Su contenido útil pasa al `README.md` de la raíz, que hoy solo tiene un título.
+  - **Firebase:** `firebase.json`, `.firebaserc.example` y el workflow de Firebase solo tienen sentido si algún día se despliega allí. Se borran o se dejan documentados como alternativa (tú decides).
+
+- [ ] **C4 · Peticiones que no se cancelan** — *Baja*
+  - El detalle ([IncidentDetailPage.tsx](src/pages/IncidentDetailPage.tsx)) y las recargas de usuarios e invitaciones no descartan la respuesta si se cambia de página antes de que llegue. Pasa poco, pero puede pintar datos de la incidencia anterior.
+  - **Arreglo:** la misma bandera `cancelled` (o un `AbortController`) que ya usan el listado y las estadísticas.
+
+## H. Build
+
+- [ ] **H1 · Versiones y metadatos** — *Base*
+  - Alinear Node en `.nvmrc` (22), `engines` (>=20.19) y el CI.
+  - Darle a `package.json` la versión real del portal (hoy `0.0.0`).
+
+---
+
+## D. Requieren decisión ⚠️ (cambian algo que se puede notar)
+
+- [ ] **D1 · Idioma de la página** ⚠️
+  - `index.html` declara `lang="en"`. Chrome ofrece traducir al español una página que ya está en español, y los lectores de pantalla la leen con pronunciación inglesa.
+  - **Arreglo:** `lang="es"`.
+  - **Se nota:** deja de salir el aviso de traducción.
+
+- [ ] **D2 · Peticiones que no terminan nunca** ⚠️
+  - axios no tiene tiempo de espera. Si el backend se queda colgado, la página muestra «Cargando…» para siempre.
+  - **Arreglo propuesto:** un tiempo de espera generoso (por ejemplo, 30 s; más para los PDF). Al pasarlo se ve el mensaje de error que ya existe en cada página.
+  - **Se nota:** solo cuando el backend no responde.
+
+- [ ] **D3 · Política de contenido (CSP)** ⚠️
+  - El token se guarda en `localStorage`. Si algún día entrara un script ajeno (una dependencia comprometida, por ejemplo), podría leerlo. Una CSP limita qué scripts pueden ejecutarse.
+  - **Riesgo:** Google Maps y Google Fonts necesitan sus dominios en la lista. Una CSP mal ajustada rompe el mapa, así que se probaría primero en modo «solo informar» (`Content-Security-Policy-Report-Only`).
+
+- [ ] **D4 · Cargar cada página solo cuando se abre** ⚠️
+  - Hoy toda la web (incluidas las estadísticas, la purga y la librería del mapa) se descarga al entrar en el login.
+  - **Arreglo propuesto:** `React.lazy` por página. El primer acceso es más rápido.
+  - **Se nota:** la primera vez que se abre cada página puede verse un instante en blanco mientras llega su parte.
+
+---
+
+## Fuera de alcance (cambian lo que ve o hace el usuario)
+
+- En el detalle, «Creada por» y «Resuelta por» muestran el id interno del usuario y «Municipio» solo el código INE. Mostrar nombres cambia lo que se ve, y para el creador también necesitaría un dato que el backend no envía.
+- El mapa usa `google.maps.Marker`, que Google ha declarado obsoleto (sigue funcionando). Pasar a `AdvancedMarkerElement` cambia el aspecto de los marcadores y exige un Map ID; conviene hacerlo antes de que Google lo retire.
+- El mapa muestra vacío, sin aviso, si falla la carga de incidencias.
+- Agrupar los marcadores del mapa.
+- Mover el token a una cookie `HttpOnly`: es más seguro, pero cambia el inicio de sesión y necesita cambios en el backend.
+
+---
+
+## Registro de cambios
+
+| Fecha | Tarea | Commit | Notas |
+|---|---|---|---|
+| 2026-12-16 | Roadmap creado | — | Revisión completa del portal (API, sesión, páginas, build y despliegue) tras terminar la fase 6 de la app. |
