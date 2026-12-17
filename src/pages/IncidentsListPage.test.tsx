@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -111,5 +111,39 @@ describe('IncidentsListPage: filtros en la URL', () => {
 
     expect(screen.getByTestId('location')).toHaveTextContent('/incidencias?status=RESOLVED&categories=LIGHTING')
     expect(screen.queryByText('Pintada en la fachada')).not.toBeInTheDocument()
+  })
+})
+
+describe('IncidentsListPage: nombres de municipios', () => {
+  beforeEach(() => {
+    storeSession(makeUser('SUPER_ADMIN'))
+    server.use(
+      http.get(api('incidencias'), () => HttpResponse.json([graffiti, lighting])),
+      http.get(api('municipios'), ({ request }) => {
+        const provincia = new URL(request.url).searchParams.get('provincia')
+        return HttpResponse.json(
+          provincia === '28'
+            ? [{ ineCode: '28079', nombre: 'Madrid', provincia: '28' }]
+            : [{ ineCode: '08019', nombre: 'Barcelona', provincia: '08' }],
+        )
+      }),
+    )
+  })
+
+  it('pide cada provincia una sola vez aunque se vuelva a entrar en el listado', async () => {
+    renderList('/incidencias?status=RESOLVED')
+    expect(await screen.findByText('Madrid')).toBeInTheDocument()
+    expect(await screen.findByText('Barcelona')).toBeInTheDocument()
+
+    cleanup()
+    renderList('/incidencias?status=RESOLVED')
+    expect(await screen.findByText('Madrid')).toBeInTheDocument()
+    expect(screen.getByText('Barcelona')).toBeInTheDocument()
+
+    const provinces = requests
+      .filter((r) => r.url.pathname.endsWith('/municipios'))
+      .map((r) => r.url.searchParams.get('provincia'))
+      .sort()
+    expect(provinces).toEqual(['08', '28'])
   })
 })

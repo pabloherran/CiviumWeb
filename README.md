@@ -1,1 +1,92 @@
-# UrviumWeb
+# Urvium Web · Portal de gestión municipal
+
+Portal web para que los **administradores municipales** (`MUNICIPAL_ADMIN`) y los **superadministradores** (`SUPER_ADMIN`) gestionen las incidencias urbanas desde la oficina: listado con filtros, detalle, mapa, estadísticas, usuarios e invitaciones, municipios cliente y purga anual. Usa el mismo backend que la app Android (`https://api.urvium.es/`).
+
+El plan de mejoras internas está en [`RoadmapWeb.md`](RoadmapWeb.md).
+
+## Stack
+
+- React 19 y TypeScript, compilado con Vite.
+- `react-router-dom` para el enrutado de la SPA.
+- `axios` como cliente HTTP. Un interceptor añade el JWT y, ante un 401, borra la sesión y vuelve a `/login`.
+- `@react-google-maps/api` para el mapa.
+- Sin framework de CSS: estilos propios en `src/index.css`.
+- Tests con Vitest, Testing Library y MSW (backend simulado, sin red).
+
+## Puesta en marcha
+
+Necesita la versión de Node de `.nvmrc` (22).
+
+```bash
+npm ci
+cp .env.example .env   # y rellena las variables
+npm run dev
+```
+
+| Script | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo de Vite. |
+| `npm run build` | Comprueba los tipos (`tsc -b`) y genera `dist/`. |
+| `npm run lint` | `oxlint`. |
+| `npm test` | Tests unitarios (Vitest). |
+| `npm start` | Sirve `dist/` con `serve`, como en producción. |
+
+### Variables de entorno (`.env`)
+
+| Variable | Descripción |
+| --- | --- |
+| `VITE_API_BASE_URL` | URL base del backend, terminada en `/`. Por defecto `https://api.urvium.es/`. |
+| `VITE_GOOGLE_MAPS_API_KEY` | API key de Google Maps JavaScript API, restringida por dominio en Google Cloud Console. |
+
+Vite incrusta estas variables en el build, así que el hosting tiene que tenerlas al compilar, no solo al ejecutar. Sin la key de Maps el portal funciona igual; solo el mapa muestra un aviso.
+
+## Autenticación
+
+Usa `POST /auth/login`, el mismo login que la app. El portal rechaza en el cliente las cuentas `CITIZEN` y `OPERATOR` con un mensaje claro. El JWT y el usuario se guardan en `localStorage` (`urvium_portal_token`, `urvium_portal_user`).
+
+## Estructura
+
+```
+src/
+  api/          llamadas HTTP, cliente axios y mensajes de error
+  types/        tipos calcados de los DTOs del backend
+  context/      AuthContext (sesión, login y logout)
+  hooks/        useMunicipalityNames (nombres de municipio con caché compartida)
+  routes/       ProtectedRoute
+  components/   Layout, Modal, StatusBadge, AuthenticatedImage
+  pages/        una página por ruta
+  test/         servidor MSW, datos de prueba y configuración de los tests
+```
+
+## Integración continua
+
+`.github/workflows/ci.yml` ejecuta `npm ci`, build, lint y tests en cada push y pull request a `main`, con el Node de `.nvmrc`.
+
+## Despliegue
+
+Es una SPA estática: `npm run build` genera `dist/`.
+
+### Ahora: Railway
+
+`railway.json` construye con Nixpacks y arranca con `npm start` (`serve -s dist`). El portal se sirve en `www.urvium.es`.
+
+`public/serve.json`, que Vite copia a `dist/`, añade las cabeceras de seguridad (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`). Funciona igual en cualquier hosting que use `serve`.
+
+### Destino previsto: Firebase Hosting
+
+Railway es provisional. Con el primer cliente, una administración pública, todo pasa a Google Cloud por el ENS, y la web puede acabar en Firebase Hosting. Para eso se conservan:
+
+- `firebase.json`: sirve `dist/`, redirige las rutas de la SPA a `index.html`, cachea los archivos con hash y lleva las mismas cabeceras de seguridad que `serve.json`. Un test comprueba que no se separen.
+- `.firebaserc.example`: se renombra a `.firebaserc` con el id del proyecto de Firebase.
+
+Pasos para migrar:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase init hosting   # proyecto existente; reutiliza el firebase.json
+npm run build
+firebase deploy
+```
+
+Después, en la consola de Firebase Hosting, se añade el dominio propio y su registro DNS. Si se quiere desplegar desde GitHub Actions, hay que crear un workflow nuevo con la acción oficial de Firebase y los secrets `FIREBASE_SERVICE_ACCOUNT`, `VITE_API_BASE_URL` y `VITE_GOOGLE_MAPS_API_KEY`.

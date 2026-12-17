@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { deleteMunicipalityUsers, getClientMunicipalities } from '../api/admin'
-import { searchMunicipalities } from '../api/municipalities'
+import { useMunicipalityNames } from '../hooks/useMunicipalityNames'
 import { getErrorMessage } from '../api/errors'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
@@ -19,11 +19,9 @@ export function ClientMunicipalitiesPage() {
   const { user } = useAuth()
 
   const [ineCodes, setIneCodes] = useState<string[]>([])
-  const [municipalityNames, setMunicipalityNames] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [offboardTarget, setOffboardTarget] = useState<string | null>(null)
-  const loadedProvinces = useRef<Set<string>>(new Set())
 
   function load() {
     setLoading(true)
@@ -37,28 +35,8 @@ export function ClientMunicipalitiesPage() {
     load()
   }, [])
 
-  // Resuelve INE -> nombre agrupando por provincia, mismo patrón que
-  // IncidentsListPage/UsersPage: se pide el listado completo de cada
-  // provincia una vez y se cachea, en vez de pedir municipio a municipio.
-  useEffect(() => {
-    const provinceCodes = new Set(
-      ineCodes.filter((id) => id.length >= 2).map((id) => id.slice(0, 2)),
-    )
-    const pending = [...provinceCodes].filter((code) => !loadedProvinces.current.has(code))
-    if (pending.length === 0) return
-
-    pending.forEach((code) => loadedProvinces.current.add(code))
-    Promise.all(pending.map((code) => searchMunicipalities(code, '', 10000).catch(() => [])))
-      .then((results) => {
-        setMunicipalityNames((prev) => {
-          const next = { ...prev }
-          results.flat().forEach((m) => {
-            next[m.ineCode] = m.nombre
-          })
-          return next
-        })
-      })
-  }, [ineCodes])
+  // Resuelve INE -> nombre con la caché compartida (ver useMunicipalityNames).
+  const municipalityNames = useMunicipalityNames(ineCodes)
 
   if (user?.role !== 'SUPER_ADMIN') {
     return <p className="hint">No tienes acceso a esta sección.</p>
