@@ -21,7 +21,7 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 ---
 
-## Estado y cómo retomar (17/12/2026)
+## Estado y cómo retomar (17/12/2026, fases 1–6 terminadas)
 
 **Hecho:**
 
@@ -30,30 +30,22 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 - **Fase 3** (R2, R3, S2 y C4): PR #3 (`8f237fc`), desplegada el 17/12. En producción, `index.html` y las rutas salen con `no-cache` y los archivos de `assets/` con `immutable`.
 - **Fase 4** (T3, C2 y C1): adelantada por decisión de Pablo del 17/12. PR #4 (`ca51511`), desplegada el 17/12. Las 26 capturas coinciden también en el Windows del CI.
 - **Fase 5** (D1–D4): Pablo eligió las cuatro opciones recomendadas el 17/12. PR #5 (`88956a4`), desplegada el 17/12.
-- **Fase 6** (D3b): Pablo recorrió el portal sin avisos de la CSP. Está en la rama `fase-6-csp`, que aún no está subida.
+- **Fase 6** (D3b): Pablo recorrió el portal sin avisos de la CSP. PR #6 (`771f4f1`), desplegada el 17/12. `www.urvium.es` envía `Content-Security-Policy` y el login carga sin avisos en la consola.
 - Decisiones de Pablo del 17/12: conservar Firebase como destino futuro, pasar a Node 22 y arreglar `npm audit` en la fase 2.
 - Node 26 está instalado en el PC de Pablo (winget, 17/12). El CI usa el 22 de `.nvmrc`.
 - `npm test` ejecuta Vitest. El backend se simula con MSW, y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
 - `npm run test:screens` ejecuta las capturas (Playwright, `e2e/`). Necesita `npx playwright install chromium` una vez. Las referencias se graban en Windows con `npm run test:screens:record`.
 
-**Pendiente:**
+**Pendiente (solo puede hacerlo Pablo):**
 
-- Fase 6: subir la rama y abrir el PR cuando Pablo lo diga. Tras desplegarla, comprobar en `www.urvium.es` que llega `Content-Security-Policy` y que el portal carga.
-- Pablo, con su sesión: recorrer el listado, las estadísticas, los usuarios y los municipios cliente (R1). Abrir dos veces el detalle de una incidencia con foto y ver en las herramientas de desarrollo («Red») que la segunda vez la foto sale de la caché (R3).
-- Confirmar en el log de build de Railway que se usa Node 22 (H2).
+- **R1, con su sesión:** recorrer el listado, las estadísticas, los usuarios y los municipios cliente, y ver que los nombres de municipio salen bien y no se piden otra vez al volver a cada página.
+- **R3, con su sesión:** abrir dos veces el detalle de una incidencia con foto y ver en las herramientas de desarrollo («Red») que la segunda vez la foto sale de la caché.
+- **DNS de `urvium.es`:** `https://urvium.es` (sin `www`) no funciona. En el proveedor de DNS faltan el CNAME a `7gad4ze6.up.railway.app` y el TXT de verificación `_railway-verify` que pide Railway.
+- **H2, Node 22 en Railway:** confirmar en el log de build de Railway que se usa Node 22. Desde aquí no se pueden leer esos logs. La build sale bien y el CI ya usa Node 22, así que el riesgo es bajo.
 
-**Siguiente:** no quedan tareas en el roadmap. Lo que sigue abierto está en «Lo que la baja».
+**Siguiente:** las tareas obligatorias están todas hechas. Quedan tres mejoras opcionales, sin fecha y sin urgencia: T4, C5 y C6. Se hacen solo si Pablo lo pide, cada una con su rama y su PR.
 
-**Fuera del roadmap:** `https://urvium.es` (sin `www`) no funciona. En el DNS faltan el CNAME a `7gad4ze6.up.railway.app` y el TXT de verificación `_railway-verify` que pide Railway. Solo lo puede arreglar Pablo en su proveedor de DNS.
-
-**Saldo de uso:** a Pablo le queda poco saldo esta semana; se restablece el martes 22/12/2026 a las 12:00. Para gastar menos, el trabajo va **en este orden y con un PR por fase**, no uno por tarea:
-
-1. T1 (CI), T2 (tests unitarios) y H1. Sin esto, la web no tiene red de seguridad.
-2. S1 (cabeceras de seguridad), R1 (caché de municipios) y C3 (restos). Son baratas y se notan. Se añadieron H2 (Node 22) y S3 (`npm audit`).
-3. R2, R3, S2 y C4.
-4. Después del martes: T3 (capturas), C1 (dividir páginas), C2 y las decisiones D1–D4.
-
-Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho y este apartado al día.
+**Saldo de uso:** se restablece el martes 22/12/2026 a las 12:00. Las fases 1–6 se hicieron el 17/12, antes de esa fecha.
 
 **Cómo se trabaja** (igual que en el backend):
 
@@ -101,8 +93,9 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 **Lo que la baja:**
 
-1. Las acciones de estadísticas, usuarios, mapa y purga solo se prueban con capturas, no con tests unitarios.
-2. Quedan estilos dentro del código en otros sitios (6), fuera del alcance de C2.
+1. Las acciones de estadísticas, usuarios, mapa y purga solo se prueban con capturas, no con tests unitarios (T4, opcional).
+2. Quedan cuatro estilos fijos dentro del código, en el login y en la recuperación de contraseña (C5, opcional).
+3. `lint` da 12 avisos heredados, que el CI no trata como errores (C6, opcional).
 
 ---
 
@@ -116,6 +109,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 | 4. Después del 22/12 | Capturas y refactor | T3, C1, C2 ✅ |
 | 5. Decisiones | Lo que se nota, decidido por Pablo | D1, D2, D3, D4 ✅ |
 | 6. CSP | Activarla tras comprobarla | D3b ✅ |
+| Opcional | Mejoras sin urgencia, solo si Pablo las pide | T4, C5, C6 |
 | Decisiones | Solo con tu aprobación | D1, D2, D3, D4 |
 
 Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»). T3 pasa a la fase 4 porque solo hace falta antes de C1 y C2, que son las tareas que pueden cambiar algo visible.
@@ -138,6 +132,10 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
     - Las acciones del detalle (asignar, quitar asignación, reabrir, borrar), comprobando la petición exacta que se envía.
   - **Verificación:** se rompe algo a propósito y los tests tienen que fallar.
   - **Hecho:** 27 tests en `src/**/*.test.ts(x)`, con ayudantes en `src/test/`. Fallan con cada una de estas seis roturas: el mensaje del backend, la excepción del login en el 401, la comprobación de rol, el filtro «Abiertas» en la URL, el cuerpo de reabrir y la llamada de quitar asignación. La redirección al login pasa por `loginRedirect` (en `client.ts`) para poder espiarla, porque jsdom no navega. Hace lo mismo que antes. Comprobado en el navegador: con un token falso, el backend real responde 401 y el portal borra el token y vuelve a `/login`.
+
+- [ ] **T4 · Tests unitarios de las acciones de administración** — *Opcional*
+  - Las acciones de estadísticas (exportar PDF, filtros), usuarios (activar, eliminar, invitar, dar de baja un municipio), mapa y purga solo se prueban con las capturas de T3, que comprueban cómo se ve cada página, no lo que hace cada botón.
+  - **Arreglo:** tests con MSW como los del listado y el detalle: qué petición sale al pulsar cada botón y qué se muestra si el backend falla.
 
 - [x] **T3 · Tests de capturas de las páginas** — *Base* — `b9fb239`
   - **Arreglo:** Playwright con el backend simulado (MSW) y datos fijos: una captura de referencia de cada página y de sus diálogos, comparada píxel a píxel en cada pasada, como M2 en la app. Google Maps se sustituye por un recuadro fijo.
@@ -223,6 +221,21 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
     - Las recargas de usuarios e invitaciones, que también se lanzan tras cada acción, usan `useLatestRequest`: solo la última petición, con la página montada, toca el estado.
     - Un test abre una incidencia lenta, pasa a otra y comprueba que la primera no la pisa. Antes fallaba.
     - `lint` sigue con 12 avisos, los mismos que en `main`.
+
+- [ ] **C5 · Estilos en línea que quedan** — *Opcional*
+  - Quedan cuatro estilos fijos escritos dentro del código: `display: 'contents'` en los dos formularios de [ForgotPasswordPage.tsx](src/pages/ForgotPasswordPage.tsx) y `alignSelf: 'center'` en los dos enlaces de [LoginPage.tsx](src/pages/LoginPage.tsx).
+  - Los dos de [StatisticsCharts.tsx](src/pages/statistics/StatisticsCharts.tsx) (el ancho de cada barra y el color de cada estado) dependen de los datos y están bien dentro del código.
+  - **Arreglo:** pasar los cuatro fijos a clases de `index.css`, como en C2. Las capturas tienen que salir idénticas.
+
+- [ ] **C6 · Avisos de lint** — *Opcional*
+  - `npm run lint` da 12 avisos desde antes del roadmap:
+    - 11 de `set-state-in-effect` (un `setLoading(true)` al empezar cada carga dentro de un `useEffect`);
+    - 1 de `only-export-components` en `AuthContext.tsx`.
+  - No son fallos, y el CI no los trata como errores.
+  - **Arreglo:**
+    - para `set-state-in-effect`, derivar el estado de carga de la propia petición, por ejemplo con un hook común de carga;
+    - para `only-export-components`, sacar `useAuth` a su propio archivo.
+    - Las capturas tienen que salir idénticas y `lint` en 0 avisos. Después se puede pedir `--deny-warnings` en el CI.
 
 ## H. Build
 
@@ -311,3 +324,5 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 | 2026-12-17 | D4 | `8d6fba0` | Páginas con `React.lazy`: 141 → 98 KB al entrar. |
 | 2026-12-17 | Fase 5 fusionada | `88956a4` | PR #5, CI en verde y desplegado. `lang="es"`, CSP en modo informe y carga por página comprobados en `www.urvium.es`. |
 | 2026-12-17 | D3b | `39ae656` | CSP activada tras comprobarla Pablo sin avisos. |
+| 2026-12-17 | Fase 6 fusionada | `771f4f1` | PR #6, CI en verde y desplegado. CSP activa en `www.urvium.es` y login sin avisos. |
+| 2026-12-17 | Roadmap | — | Pendientes de Pablo reunidos en un solo sitio. Nuevas tareas opcionales T4, C5 y C6. |
