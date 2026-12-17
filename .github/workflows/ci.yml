@@ -1,5 +1,5 @@
 # Integración continua: en cada push y pull request a main comprueba que el
-# portal compila (tsc + vite), pasa el lint y los tests, con la versión de Node de .nvmrc.
+# portal compila (tsc + vite), pasa el lint, los tests y npm audit, con la versión de Node de .nvmrc.
 name: CI
 
 on:
@@ -26,3 +26,6 @@ jobs:
       - run: npm run lint
 
       - run: npm test
+
+      # Falla si aparece una vulnerabilidad alta o crítica en las dependencias.
+      - run: npm audit --audit-level=high
