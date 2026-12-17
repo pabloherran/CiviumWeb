@@ -7,7 +7,15 @@ import { setUp, type Role } from './backend'
  * componentes) no cambia nada de lo que se ve.
  */
 
+/** Avisos de la política de contenido (CSP) que ha dado cada página. */
+const cspReports = new WeakMap<Page, string[]>()
+
 async function open(page: Page, path: string, role: Role | null, ready: string) {
+  const reports: string[] = []
+  cspReports.set(page, reports)
+  page.on('console', (message) => {
+    if (/Content.Security.Policy/i.test(message.text())) reports.push(message.text())
+  })
   await setUp(page, role)
   await page.goto(path)
   await expect(page.getByText(ready).first()).toBeVisible()
@@ -34,6 +42,9 @@ async function shot(page: Page, name: string) {
   await page.setViewportSize({ width: 1280, height: Math.max(800, Math.ceil(height)) })
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true })
   await page.setViewportSize({ width: 1280, height: 800 })
+  // La CSP de serve.json solo informa (D3): si algo de la página la
+  // incumpliera, aquí se vería antes de activarla de verdad.
+  expect(cspReports.get(page)).toEqual([])
 }
 
 const modal = (page: Page) => page.locator('.modal-card')

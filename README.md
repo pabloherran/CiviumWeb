@@ -66,7 +66,7 @@ e2e/            tests de capturas (Playwright) y sus referencias
 
 `.github/workflows/ci.yml` ejecuta `npm ci`, build, lint y tests en cada push y pull request a `main`, con el Node de `.nvmrc`.
 
-Un segundo job, en Windows, compara las capturas (`e2e/`). Usa un backend simulado con datos fijos, un Google Maps de mentira y la hora fija, así que no necesita red ni claves. Las referencias se graban en Windows, porque Chromium no dibuja el texto igual en Linux. Si alguna cambia, el informe con las diferencias se descarga desde la ejecución del CI.
+Un segundo job, en Windows, compara las capturas (`e2e/`), servidas con `serve` y `serve.json` como en producción. Cada captura falla también si la página da algún aviso de la CSP. Usa un backend simulado con datos fijos, un Google Maps de mentira y la hora fija, así que no necesita red ni claves. Las referencias se graban en Windows, porque Chromium no dibuja el texto igual en Linux. Si alguna cambia, el informe con las diferencias se descarga desde la ejecución del CI.
 
 ## Despliegue
 
@@ -77,6 +77,8 @@ Es una SPA estática: `npm run build` genera `dist/`.
 `railway.json` construye con Nixpacks y arranca con `npm start` (`serve -s dist`). El portal se sirve en `www.urvium.es`.
 
 `public/serve.json`, que Vite copia a `dist/`, añade las cabeceras de seguridad (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`). Funciona igual en cualquier hosting que use `serve`.
+
+También lleva una política de contenido (CSP) que de momento solo informa (`Content-Security-Policy-Report-Only`): no bloquea nada y escribe en la consola del navegador lo que la incumpliría. Para activarla, se renombra la cabecera a `Content-Security-Policy` en `serve.json` y `firebase.json`, después de recorrer el portal con una sesión real, mapa incluido, sin avisos en la consola.
 
 ### Destino previsto: Firebase Hosting
 
