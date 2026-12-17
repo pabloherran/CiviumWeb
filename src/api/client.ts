@@ -4,6 +4,16 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'https://api.urvium.es/'
 
 export const TOKEN_STORAGE_KEY = 'urvium_portal_token'
 
+/**
+ * Vuelta al login tras un 401. Va en un objeto aparte solo para que los
+ * tests puedan comprobar la redirección, porque jsdom no navega.
+ */
+export const loginRedirect = {
+  go() {
+    window.location.assign('/login')
+  },
+}
+
 export const apiClient = axios.create({
   baseURL: BASE_URL,
   headers: {
@@ -31,7 +41,7 @@ apiClient.interceptors.response.use(
     if (status === 401 && !url.includes('auth/login')) {
       localStorage.removeItem(TOKEN_STORAGE_KEY)
       if (!window.location.pathname.startsWith('/login')) {
-        window.location.assign('/login')
+        loginRedirect.go()
       }
     }
     return Promise.reject(error)

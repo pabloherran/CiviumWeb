@@ -1,5 +1,5 @@
 # Integración continua: en cada push y pull request a main comprueba que el
-# portal compila (tsc + vite) y pasa el lint, con la versión de Node de .nvmrc.
+# portal compila (tsc + vite), pasa el lint y los tests, con la versión de Node de .nvmrc.
 name: CI
 
 on:
@@ -24,3 +24,5 @@ jobs:
       - run: npm run build
 
       - run: npm run lint
+
+      - run: npm test
