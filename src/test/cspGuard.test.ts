@@ -11,10 +11,10 @@ describe('cspGuard: la API de la build tiene que estar permitida por la CSP', ()
     expect(() => assertApiAllowedByCsp('https://api.urvium.es/', { 'serve.json': serveRules, 'firebase.json': firebaseRules })).not.toThrow()
   })
 
-  it('rompe la build con el dominio antiguo, que dejó el portal sin conectar el 17/12', () => {
-    expect(() => assertApiAllowedByCsp('https://api.civium.app/', { 'serve.json': serveRules, 'firebase.json': firebaseRules })).toThrow(
-      /https:\/\/api\.civium\.app.*serve\.json/s,
-    )
+  it('rompe la build con un dominio que la CSP no permite, como el que dejó el portal sin conectar el 17/12', () => {
+    expect(() =>
+      assertApiAllowedByCsp('https://api.dominio-antiguo.example/', { 'serve.json': serveRules, 'firebase.json': firebaseRules }),
+    ).toThrow(/https:\/\/api\.dominio-antiguo\.example.*serve\.json/s)
   })
 
   it('lee connect-src de la regla "**"', () => {
