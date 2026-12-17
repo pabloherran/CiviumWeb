@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getIncidents } from '../api/incidents'
-import { searchMunicipalities } from '../api/municipalities'
+import { useMunicipalityNames } from '../hooks/useMunicipalityNames'
 import { StatusBadge } from '../components/StatusBadge'
 import type { Incident, IncidentCategory, IncidentStatus } from '../types/incident'
 import { CATEGORY_LABELS, formatDate } from '../utils/labels'
@@ -56,12 +56,6 @@ export function IncidentsListPage() {
     )
   }
 
-  // Nombre de municipio resuelto a partir del código INE, para no mostrar solo
-  // el código en la tabla. Se resuelve por provincia (2 primeros dígitos del
-  // INE) y se cachea para no repetir peticiones ya hechas.
-  const [municipalityNames, setMunicipalityNames] = useState<Record<string, string>>({})
-  const loadedProvinces = useRef<Set<string>>(new Set())
-
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -81,28 +75,9 @@ export function IncidentsListPage() {
     }
   }, [statusFilter])
 
-  useEffect(() => {
-    const provinceCodes = new Set(
-      items
-        .map((inc) => inc.municipalityId)
-        .filter((id): id is string => !!id && id.length >= 2)
-        .map((id) => id.slice(0, 2)),
-    )
-    const pending = [...provinceCodes].filter((code) => !loadedProvinces.current.has(code))
-    if (pending.length === 0) return
-
-    pending.forEach((code) => loadedProvinces.current.add(code))
-    Promise.all(pending.map((code) => searchMunicipalities(code, '', 10000).catch(() => [])))
-      .then((results) => {
-        setMunicipalityNames((prev) => {
-          const next = { ...prev }
-          results.flat().forEach((m) => {
-            next[m.ineCode] = m.nombre
-          })
-          return next
-        })
-      })
-  }, [items])
+  // Nombre de municipio a partir del código INE, para no mostrar solo el
+  // código en la tabla (caché compartida, ver useMunicipalityNames).
+  const municipalityNames = useMunicipalityNames(items.map((inc) => inc.municipalityId))
 
   const visibleItems = useMemo(() => {
     return items.filter((inc) => {

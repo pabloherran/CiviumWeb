@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { exportStatisticsPdf, getStatistics } from '../api/statistics'
 import { getClientMunicipalities } from '../api/admin'
-import { searchMunicipalities } from '../api/municipalities'
+import { useMunicipalityNames } from '../hooks/useMunicipalityNames'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage } from '../api/errors'
 import type { IncidentCategory, IncidentStatus } from '../types/incident'
@@ -179,36 +179,14 @@ export function StatisticsPage() {
       })
   }, [isSuperAdmin])
 
-  // Nombre de municipio a partir del código INE — mismo patrón que
-  // IncidentsListPage/UsersPage: se resuelve por provincia y se cachea.
-  // Cubre tanto las opciones del filtro de municipio como los municipios
-  // que aparezcan en el ranking de operarios.
-  const [municipalityNames, setMunicipalityNames] = useState<Record<string, string>>({})
-  const loadedProvinces = useRef<Set<string>>(new Set())
-
-  useEffect(() => {
-    const ids = new Set<string>(clientMunicipalityIds)
-    stats?.operatorRanking.forEach((op) => {
-      if (op.municipalityId) ids.add(op.municipalityId)
-    })
-    municipios.forEach((id) => ids.add(id))
-
-    const provinceCodes = [...new Set([...ids].filter((id) => id.length >= 2).map((id) => id.slice(0, 2)))]
-    const pending = provinceCodes.filter((code) => !loadedProvinces.current.has(code))
-    if (pending.length === 0) return
-
-    pending.forEach((code) => loadedProvinces.current.add(code))
-    Promise.all(pending.map((code) => searchMunicipalities(code, '', 10000).catch(() => [])))
-      .then((results) => {
-        setMunicipalityNames((prev) => {
-          const next = { ...prev }
-          results.flat().forEach((m) => {
-            next[m.ineCode] = m.nombre
-          })
-          return next
-        })
-      })
-  }, [clientMunicipalityIds, stats, municipios])
+  // Nombre de municipio a partir del código INE (caché compartida, ver
+  // useMunicipalityNames). Cubre tanto las opciones del filtro de municipio
+  // como los municipios que aparezcan en el ranking de operarios.
+  const municipalityNames = useMunicipalityNames([
+    ...clientMunicipalityIds,
+    ...(stats?.operatorRanking.map((op) => op.municipalityId) ?? []),
+    ...municipios,
+  ])
 
   const activeFilterPills = useMemo(() => {
     const pills: Array<{ key: string; label: string; onRemove: () => void }> = []

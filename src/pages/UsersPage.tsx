@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import {
   createInvitation,
   deleteInvitation,
@@ -9,6 +9,7 @@ import {
   setUserActive,
 } from '../api/admin'
 import { getProvinces, searchMunicipalities } from '../api/municipalities'
+import { useMunicipalityNames } from '../hooks/useMunicipalityNames'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
 import type { CreateInvitationRequest, Invitation, User, UserRole } from '../types/user'
@@ -81,12 +82,6 @@ function UsersTable({
   const [orphanedIncidents, setOrphanedIncidents] = useState<number | null>(null)
   const [offboardIne, setOffboardIne] = useState<string | null>(null)
 
-  // Nombre de municipio resuelto a partir del código INE, igual que en el
-  // listado de incidencias: se pide por provincia (2 primeros dígitos del
-  // INE) y se cachea para no repetir peticiones ya hechas.
-  const [municipalityNames, setMunicipalityNames] = useState<Record<string, string>>({})
-  const loadedProvinces = useRef<Set<string>>(new Set())
-
   function reload() {
     setLoading(true)
     listUsers()
@@ -97,28 +92,8 @@ function UsersTable({
 
   useEffect(reload, [refreshToken])
 
-  useEffect(() => {
-    const provinceCodes = new Set(
-      users
-        .map((u) => u.municipalityId)
-        .filter((id): id is string => !!id && id.length >= 2)
-        .map((id) => id.slice(0, 2)),
-    )
-    const pending = [...provinceCodes].filter((code) => !loadedProvinces.current.has(code))
-    if (pending.length === 0) return
-
-    pending.forEach((code) => loadedProvinces.current.add(code))
-    Promise.all(pending.map((code) => searchMunicipalities(code, '', 10000).catch(() => [])))
-      .then((results) => {
-        setMunicipalityNames((prev) => {
-          const next = { ...prev }
-          results.flat().forEach((m) => {
-            next[m.ineCode] = m.nombre
-          })
-          return next
-        })
-      })
-  }, [users])
+  // Nombre de municipio a partir del código INE (caché compartida, ver useMunicipalityNames).
+  const municipalityNames = useMunicipalityNames(users.map((u) => u.municipalityId))
 
   async function toggleActive(target: User) {
     try {
