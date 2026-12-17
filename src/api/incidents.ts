@@ -1,4 +1,4 @@
-import { apiClient } from './client'
+import { apiClient, PDF_TIMEOUT_MS } from './client'
 import type {
   AssignIncidentRequest,
   Incident,
@@ -56,6 +56,7 @@ export async function unassignIncident(id: string): Promise<Incident> {
 export async function downloadIncidentPdf(id: string): Promise<Blob> {
   const { data } = await apiClient.get<Blob>(`incidencias/${id}/pdf`, {
     responseType: 'blob',
+    timeout: PDF_TIMEOUT_MS,
   })
   return data
 }

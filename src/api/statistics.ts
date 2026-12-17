@@ -1,4 +1,4 @@
-import { apiClient } from './client'
+import { apiClient, PDF_TIMEOUT_MS } from './client'
 import type { Statistics, StatisticsFilters } from '../types/statistics'
 
 /**
@@ -31,6 +31,7 @@ export async function exportStatisticsPdf(filters: StatisticsFilters): Promise<B
   const { data } = await apiClient.get<Blob>('estadisticas/pdf', {
     params,
     responseType: 'blob',
+    timeout: PDF_TIMEOUT_MS,
   })
   return data
 }
