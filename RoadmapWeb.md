@@ -25,21 +25,20 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 **Hecho:**
 
-- **Fase 1** (T1, T2 y H1): fusionada en el PR #1 (`5bd4634`) y desplegada en Railway el 17/12.
-- **Fase 2** (S1, R1, C3, H2 y S3): en la rama `fase-2-seguridad-rendimiento`, que aún no está subida. H2 (Node 22) y S3 (`npm audit`) se añadieron a esta fase por decisión de Pablo del 17/12.
-- Firebase se conserva y se documenta en el `README` como destino futuro (decisión de Pablo, 17/12).
+- **Fase 1** (T1, T2 y H1): PR #1 (`5bd4634`), desplegada el 17/12.
+- **Fase 2** (S1, R1, C3, H2 y S3): PR #2 (`58391d4`), desplegada el 17/12. En producción, `www.urvium.es` envía las cabeceras de S1 en todas las rutas. La build salió bien, pero no se ha podido confirmar desde los logs que use Node 22.
+- **Fase 3** (R2, R3, S2 y C4): en la rama `fase-3-detalles`, que aún no está subida.
+- Decisiones de Pablo del 17/12: conservar Firebase como destino futuro, pasar a Node 22 y arreglar `npm audit` en la fase 2.
 - Node 26 está instalado en el PC de Pablo (winget, 17/12). El CI usa el 22 de `.nvmrc`.
 - `npm test` ejecuta Vitest. El backend se simula con MSW, y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
 
-**Pendiente de la fase 2:**
+**Pendiente:**
 
-- Subir la rama y abrir el PR cuando Pablo lo diga, y esperar al CI, que ahora también ejecuta `npm audit`.
-- Tras fusionar:
-  - comprobar que Railway construye con Node 22 (H2) y que el portal carga;
-  - comprobar las cabeceras de S1 en `www.urvium.es`;
-  - recorrer el listado, las estadísticas, los usuarios y los municipios cliente con una sesión real (R1). Pablo tiene que iniciar sesión.
+- Fase 3: subir la rama y abrir el PR cuando Pablo lo diga. Tras fusionar, comprobar en `www.urvium.es` el `Cache-Control` de R2.
+- Pablo, con su sesión: recorrer el listado, las estadísticas, los usuarios y los municipios cliente (R1). Abrir dos veces el detalle de una incidencia con foto y ver en las herramientas de desarrollo («Red») que la segunda vez la foto sale de la caché (R3).
+- Confirmar en el log de build de Railway que se usa Node 22 (H2).
 
-**Siguiente:** la fase 3 (R2, R3, S2 y C4).
+**Siguiente:** la fase 4, después del 22/12: T3 (capturas), C1 (dividir páginas) y C2. Después, las decisiones D1–D4.
 
 **Fuera del roadmap:** `https://urvium.es` (sin `www`) no funciona. En el DNS faltan el CNAME a `7gad4ze6.up.railway.app` y el TXT de verificación `_railway-verify` que pide Railway. Solo lo puede arreglar Pablo en su proveedor de DNS.
 
@@ -83,7 +82,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 ---
 
-## Valoración actual: 7,5/10 (17/12/2026)
+## Valoración actual: 8/10 (17/12/2026)
 
 **Lo que está bien:**
 
@@ -91,14 +90,14 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 - Los errores tienen un único sitio (`getErrorMessage`) y nunca se enseña un código HTTP en crudo.
 - Los filtros viven en la URL y la sesión caducada (401) se gestiona en un solo interceptor.
 - Las fotos se cargan con el token, sin exponerlas.
-- Las peticiones obsoletas se descartan con una bandera `cancelled` en casi todas las páginas.
+- Las peticiones obsoletas se descartan en todas las páginas (bandera `cancelled` o `useLatestRequest`).
+- CI con build, lint, 49 tests y `npm audit`; cabeceras de seguridad y de caché en `serve.json`.
 
 **Lo que la baja:**
 
-1. **Pocos tests.** Desde la fase 1 hay CI y 31 tests unitarios de la sesión, los errores, los filtros y las acciones del detalle, pero no hay tests de capturas (T3) y el resto de páginas no se prueba.
-2. **Sin cabeceras de caché** (R2): los archivos se descargan de nuevo en cada visita. Las de seguridad ya están (S1).
-3. **Páginas largas** que mezclan carga de datos, diálogos y tablas (C1), y peticiones que no se cancelan al cambiar de página (C4).
-4. **Detalles**: `lang="en"` en una web en español y los datos del usuario que quedan en `localStorage` tras un 401 (S2).
+1. **Sin tests de capturas (T3)**, y las páginas de estadísticas, usuarios, mapa y purga no tienen tests propios.
+2. **Páginas largas** que mezclan carga de datos, diálogos y tablas (C1), y estilos dentro del código (C2).
+3. **Sin política de contenido (CSP)** y con `lang="en"`: están pendientes de decisión (D3 y D1).
 
 ---
 
@@ -108,7 +107,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 |---|---|---|
 | 1. Base | Poder cambiar con seguridad | T1, T2, H1 |
 | 2. Seguridad y rendimiento | Proteger el portal y cargar antes | S1, R1, C3, H2, S3 |
-| 3. Lo que queda de lo barato | Cerrar los detalles | R2, R3, S2, C4 |
+| 3. Lo que queda de lo barato | Cerrar los detalles | R2, R3, S2, C4 ✅ |
 | 4. Después del 22/12 | Capturas y refactor | T3, C1, C2 |
 | Decisiones | Solo con tu aprobación | D1, D2, D3, D4 |
 
@@ -154,9 +153,10 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
   - **Problema:** `npm audit` daba 11 avisos (2 críticos, 8 altos) en dependencias que ya estaban: `axios`, `react-router`, `serve` (`compression`), `cross-spawn`, `fast-uri` y `follow-redirects`, entre otras.
   - **Hecho:** `npm audit fix`, sin `--force`, los resuelve todos. Solo suben versiones de parche y menores (`axios` 1.22.0, `react-router` 7.18.8, `serve` 14.2.8, `vite` 8.4.4). El CI ejecuta `npm audit --audit-level=high`, que antes fallaba.
 
-- [ ] **S2 · Restos de la sesión al caducar** — *Baja*
+- [x] **S2 · Restos de la sesión al caducar** — *Baja* — `cf75ceb`
   - **Problema:** al recibir un 401, el interceptor ([client.ts:32](src/api/client.ts:32)) borra el token, pero deja en `localStorage` los datos del usuario (`urvium_portal_user`: nombre, email, rol y municipio).
   - **Arreglo:** borrar los dos, igual que hace `logout()`. Se ve lo mismo: se vuelve al login.
+  - **Hecho:** el interceptor borra el token y el usuario. `USER_STORAGE_KEY` pasa a `client.ts`, junto a `TOKEN_STORAGE_KEY`. El test del 401 lo comprueba y fallaba antes.
 
 ## R. Rendimiento
 
@@ -167,13 +167,15 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
   - **Arreglo:** un único hook `useMunicipalityNames`, con una caché compartida por toda la sesión del navegador. Las peticiones son las mismas, pero cada provincia se pide una sola vez.
   - **Hecho:** `src/hooks/useMunicipalityNames.ts`, usado por las cuatro páginas. Si una provincia falla, la vuelve a pedir la siguiente página que la necesite. Los tests comprueban que, al volver al listado, no se repiten las peticiones (antes salían dos por provincia).
 
-- [ ] **R2 · Caché de los archivos de la web** — *Media*
+- [x] **R2 · Caché de los archivos de la web** — *Media* — `ea062b2`
   - **Problema:** los archivos de `assets/` llevan un hash en el nombre y no cambian nunca, pero se sirven sin `Cache-Control`. El navegador vuelve a pedirlos en cada visita.
   - **Arreglo:** en el mismo `serve.json` de S1, `Cache-Control: public, max-age=31536000, immutable` para `assets/` y `no-cache` para `index.html`. Es la configuración que ya tiene `firebase.json`, pero en el servidor que se usa de verdad.
+  - **Hecho:** `no-cache` en la regla general de `serve.json` y `immutable` en `assets/**`: en `serve` gana la última regla que coincide. Comprobado con `serve -s dist`: `index.html`, las rutas de la SPA y el favicon salen con `no-cache`, los archivos de `assets/` con `immutable`, y todos con las cabeceras de seguridad.
 
-- [ ] **R3 · Fotos sin descargar dos veces** — *Baja*
+- [x] **R3 · Fotos sin descargar dos veces** — *Baja* — `1cf3326`
   - `AuthenticatedImage` descarga la foto con axios cada vez que se monta.
   - Con la tarea R3 del backend (`Cache-Control` en `/uploads`), el navegador ya la reutiliza sin tocar nada aquí. Esta tarea solo comprueba que es así y corrige el comentario obsoleto, que habla de `loadBitmapWithAuth` en Android, cuando la app ya usa Coil (C1 de la app).
+  - **Hecho:** el backend responde a las fotos con `Cache-Control: private, max-age=31536000, immutable` (`PHOTO_CACHE_CONTROL` en `Application.kt`), y la caché HTTP del navegador también sirve a las peticiones de axios. Comentario corregido. No cambia código, así que no lleva test. Falta verlo en el navegador con una sesión real (ver «Pendiente»).
 
 ## C. Código y mantenimiento
 
@@ -190,9 +192,14 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
   - **Firebase:** `firebase.json`, `.firebaserc.example` y el workflow de Firebase solo tienen sentido si algún día se despliega allí. Se borran o se dejan documentados como alternativa (tú decides). **Recomendación (17/12):** conservarlos y documentarlos, porque la migración a Google Cloud con el primer cliente puede llevar la web a Firebase Hosting. El workflow sí lo sustituye T1.
   - **Hecho:** borrados los cuatro restos. El `README.md` de la raíz explica el stack, los scripts, el CI, el despliegue en Railway y Firebase Hosting como destino previsto. Pablo decidió conservar Firebase. Un test impide que vuelvan los restos o el dominio antiguo.
 
-- [ ] **C4 · Peticiones que no se cancelan** — *Baja*
+- [x] **C4 · Peticiones que no se cancelan** — *Baja* — `7ccc3f5`
   - El detalle ([IncidentDetailPage.tsx](src/pages/IncidentDetailPage.tsx)) y las recargas de usuarios e invitaciones no descartan la respuesta si se cambia de página antes de que llegue. Pasa poco, pero puede pintar datos de la incidencia anterior.
   - **Arreglo:** la misma bandera `cancelled` (o un `AbortController`) que ya usan el listado y las estadísticas.
+  - **Hecho:**
+    - El detalle y su lista de operarios usan la bandera `cancelled`.
+    - Las recargas de usuarios e invitaciones, que también se lanzan tras cada acción, usan `useLatestRequest`: solo la última petición, con la página montada, toca el estado.
+    - Un test abre una incidencia lenta, pasa a otra y comprueba que la primera no la pisa. Antes fallaba.
+    - `lint` sigue con 12 avisos, los mismos que en `main`.
 
 ## H. Build
 
@@ -255,3 +262,8 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 | 2026-12-17 | C3 | `c1cfb47` | Restos borrados y `README` nuevo. Firebase se conserva (decisión de Pablo). |
 | 2026-12-17 | H2 | `5962982` | `engines` a `>=22.12.0` para que Railway construya con Node 22 (decisión de Pablo). |
 | 2026-12-17 | S3 | `66a11ae` | `npm audit fix`: 0 vulnerabilidades. El CI ejecuta `npm audit` (decisión de Pablo). |
+| 2026-12-17 | Fase 2 fusionada | `58391d4` | PR #2, CI en verde y desplegado. Cabeceras de S1 comprobadas en `www.urvium.es`. |
+| 2026-12-17 | S2 | `cf75ceb` | El 401 borra también el usuario guardado. |
+| 2026-12-17 | R2 | `ea062b2` | `immutable` para `assets/` y `no-cache` para el resto, en `serve.json`. |
+| 2026-12-17 | R3 | `1cf3326` | Solo comentario: el backend ya da `Cache-Control` a las fotos. |
+| 2026-12-17 | C4 | `7ccc3f5` | Detalle con `cancelled`, y `useLatestRequest` en usuarios e invitaciones. |
