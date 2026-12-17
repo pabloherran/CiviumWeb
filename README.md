@@ -29,6 +29,8 @@ npm run dev
 | `npm run build` | Comprueba los tipos (`tsc -b`) y genera `dist/`. |
 | `npm run lint` | `oxlint`. |
 | `npm test` | Tests unitarios (Vitest). |
+| `npm run test:screens` | Compara cada página y sus diálogos con su captura de referencia (Playwright). La primera vez: `npx playwright install chromium`. |
+| `npm run test:screens:record` | Vuelve a grabar las referencias. Solo para un cambio visual aprobado, en Windows, y mirando después las imágenes nuevas. |
 | `npm start` | Sirve `dist/` con `serve`, como en producción. |
 
 ### Variables de entorno (`.env`)
@@ -54,13 +56,17 @@ src/
   hooks/        useMunicipalityNames (nombres de municipio con caché compartida)
   routes/       ProtectedRoute
   components/   Layout, Modal, StatusBadge, AuthenticatedImage
-  pages/        una página por ruta
+  pages/        una página por ruta; las largas guardan sus piezas sin estado
+                en una carpeta propia (users/, statistics/, incidentDetail/)
   test/         servidor MSW, datos de prueba y configuración de los tests
+e2e/            tests de capturas (Playwright) y sus referencias
 ```
 
 ## Integración continua
 
 `.github/workflows/ci.yml` ejecuta `npm ci`, build, lint y tests en cada push y pull request a `main`, con el Node de `.nvmrc`.
+
+Un segundo job, en Windows, compara las capturas (`e2e/`). Usa un backend simulado con datos fijos, un Google Maps de mentira y la hora fija, así que no necesita red ni claves. Las referencias se graban en Windows, porque Chromium no dibuja el texto igual en Linux. Si alguna cambia, el informe con las diferencias se descarga desde la ejecución del CI.
 
 ## Despliegue
 

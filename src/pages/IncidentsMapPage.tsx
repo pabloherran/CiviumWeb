@@ -114,29 +114,13 @@ export function IncidentsMapPage() {
       <div className="page-header">
         <h1>Mapa de incidencias activas</h1>
         <p className="page-subtitle">{markers.length} incidencias con ubicación</p>
-        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginTop: '4px' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-            <span
-              style={{
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                background: '#f5a623',
-                display: 'inline-block',
-              }}
-            />
+        <div className="map-legend">
+          <span className="map-legend-item">
+            <span className="map-legend-dot map-legend-dot-open" />
             Abierta
           </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-            <span
-              style={{
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                background: '#4a90d9',
-                display: 'inline-block',
-              }}
-            />
+          <span className="map-legend-item">
+            <span className="map-legend-dot map-legend-dot-in-progress" />
             En resolución
           </span>
         </div>

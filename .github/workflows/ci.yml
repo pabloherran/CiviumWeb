@@ -1,5 +1,6 @@
 # Integración continua: en cada push y pull request a main comprueba que el
-# portal compila (tsc + vite), pasa el lint, los tests y npm audit, con la versión de Node de .nvmrc.
+# portal compila (tsc + vite), pasa el lint, los tests y npm audit, con la versión de Node de .nvmrc,
+# y que las páginas se ven igual que en sus capturas de referencia.
 name: CI
 
 on:
@@ -29,3 +30,31 @@ jobs:
 
       # Falla si aparece una vulnerabilidad alta o crítica en las dependencias.
       - run: npm audit --audit-level=high
+
+  # Capturas de las páginas (T3). Corre en Windows porque las referencias se
+  # graban en Windows: Chromium no dibuja el texto igual en Linux.
+  screens:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install chromium
+
+      - run: npm run test:screens
+
+      # Si alguna captura cambia, el informe con las diferencias se puede
+      # descargar desde la página de la ejecución.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-diferencias
+          path: |
+            playwright-report/
+            test-results/

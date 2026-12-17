@@ -27,18 +27,20 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 - **Fase 1** (T1, T2 y H1): PR #1 (`5bd4634`), desplegada el 17/12.
 - **Fase 2** (S1, R1, C3, H2 y S3): PR #2 (`58391d4`), desplegada el 17/12. En producción, `www.urvium.es` envía las cabeceras de S1 en todas las rutas. La build salió bien, pero no se ha podido confirmar desde los logs que use Node 22.
-- **Fase 3** (R2, R3, S2 y C4): en la rama `fase-3-detalles`, que aún no está subida.
+- **Fase 3** (R2, R3, S2 y C4): PR #3 (`8f237fc`), desplegada el 17/12. En producción, `index.html` y las rutas salen con `no-cache` y los archivos de `assets/` con `immutable`.
+- **Fase 4** (T3, C2 y C1): adelantada por decisión de Pablo del 17/12, en la rama `fase-4-capturas-refactor`, que aún no está subida.
 - Decisiones de Pablo del 17/12: conservar Firebase como destino futuro, pasar a Node 22 y arreglar `npm audit` en la fase 2.
 - Node 26 está instalado en el PC de Pablo (winget, 17/12). El CI usa el 22 de `.nvmrc`.
 - `npm test` ejecuta Vitest. El backend se simula con MSW, y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
+- `npm run test:screens` ejecuta las capturas (Playwright, `e2e/`). Necesita `npx playwright install chromium` una vez. Las referencias se graban en Windows con `npm run test:screens:record`.
 
 **Pendiente:**
 
-- Fase 3: subir la rama y abrir el PR cuando Pablo lo diga. Tras fusionar, comprobar en `www.urvium.es` el `Cache-Control` de R2.
+- Fase 4: subir la rama y abrir el PR cuando Pablo lo diga. El job de capturas del CI corre en `windows-latest`, y las referencias se grabaron en Windows 11. Si el CI dibuja algún píxel distinto, se bajan sus capturas del informe del CI y se adoptan como referencia, después de mirarlas.
 - Pablo, con su sesión: recorrer el listado, las estadísticas, los usuarios y los municipios cliente (R1). Abrir dos veces el detalle de una incidencia con foto y ver en las herramientas de desarrollo («Red») que la segunda vez la foto sale de la caché (R3).
 - Confirmar en el log de build de Railway que se usa Node 22 (H2).
 
-**Siguiente:** la fase 4, después del 22/12: T3 (capturas), C1 (dividir páginas) y C2. Después, las decisiones D1–D4.
+**Siguiente:** las decisiones D1–D4, que necesitan a Pablo, porque cambian algo que se puede notar.
 
 **Fuera del roadmap:** `https://urvium.es` (sin `www`) no funciona. En el DNS faltan el CNAME a `7gad4ze6.up.railway.app` y el TXT de verificación `_railway-verify` que pide Railway. Solo lo puede arreglar Pablo en su proveedor de DNS.
 
@@ -82,7 +84,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 ---
 
-## Valoración actual: 8/10 (17/12/2026)
+## Valoración actual: 8,5/10 (17/12/2026)
 
 **Lo que está bien:**
 
@@ -91,13 +93,14 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 - Los filtros viven en la URL y la sesión caducada (401) se gestiona en un solo interceptor.
 - Las fotos se cargan con el token, sin exponerlas.
 - Las peticiones obsoletas se descartan en todas las páginas (bandera `cancelled` o `useLatestRequest`).
-- CI con build, lint, 49 tests y `npm audit`; cabeceras de seguridad y de caché en `serve.json`.
+- CI con build, lint, 51 tests, `npm audit` y 26 capturas comparadas píxel a píxel. Cabeceras de seguridad y de caché en `serve.json`.
+- Ninguna página pasa de 350 líneas: las largas guardan sus piezas en una carpeta propia.
 
 **Lo que la baja:**
 
-1. **Sin tests de capturas (T3)**, y las páginas de estadísticas, usuarios, mapa y purga no tienen tests propios.
-2. **Páginas largas** que mezclan carga de datos, diálogos y tablas (C1), y estilos dentro del código (C2).
-3. **Sin política de contenido (CSP)** y con `lang="en"`: están pendientes de decisión (D3 y D1).
+1. **Sin política de contenido (CSP)**, con `lang="en"`, peticiones sin tiempo límite y todo el código en un solo archivo: están pendientes de decisión (D1–D4).
+2. Las acciones de estadísticas, usuarios, mapa y purga solo se prueban con capturas, no con tests unitarios.
+3. Quedan estilos dentro del código en otros sitios (6), fuera del alcance de C2.
 
 ---
 
@@ -108,7 +111,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 | 1. Base | Poder cambiar con seguridad | T1, T2, H1 |
 | 2. Seguridad y rendimiento | Proteger el portal y cargar antes | S1, R1, C3, H2, S3 |
 | 3. Lo que queda de lo barato | Cerrar los detalles | R2, R3, S2, C4 ✅ |
-| 4. Después del 22/12 | Capturas y refactor | T3, C1, C2 |
+| 4. Después del 22/12 | Capturas y refactor | T3, C1, C2 ✅ |
 | Decisiones | Solo con tu aprobación | D1, D2, D3, D4 |
 
 Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»). T3 pasa a la fase 4 porque solo hace falta antes de C1 y C2, que son las tareas que pueden cambiar algo visible.
@@ -132,10 +135,18 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
   - **Verificación:** se rompe algo a propósito y los tests tienen que fallar.
   - **Hecho:** 27 tests en `src/**/*.test.ts(x)`, con ayudantes en `src/test/`. Fallan con cada una de estas seis roturas: el mensaje del backend, la excepción del login en el 401, la comprobación de rol, el filtro «Abiertas» en la URL, el cuerpo de reabrir y la llamada de quitar asignación. La redirección al login pasa por `loginRedirect` (en `client.ts`) para poder espiarla, porque jsdom no navega. Hace lo mismo que antes. Comprobado en el navegador: con un token falso, el backend real responde 401 y el portal borra el token y vuelve a `/login`.
 
-- [ ] **T3 · Tests de capturas de las páginas** — *Base*
+- [x] **T3 · Tests de capturas de las páginas** — *Base* — `b9fb239`
   - **Arreglo:** Playwright con el backend simulado (MSW) y datos fijos: una captura de referencia de cada página y de sus diálogos, comparada píxel a píxel en cada pasada, como M2 en la app. Google Maps se sustituye por un recuadro fijo.
   - Las referencias se graban en el mismo sistema operativo que el CI, porque los navegadores no dibujan igual en Windows y en Linux (lo mismo que pasó en M1 de la app).
   - **Para qué:** demostrar que C1–C4 no cambian nada visible.
+  - **Hecho:**
+    - 26 capturas: cada página, sus pestañas y sus diálogos, como superadministrador y como administrador municipal.
+    - El backend se simula con `page.route` de Playwright en lugar de MSW: hace lo mismo sin meter un service worker en la web. Datos fijos en `e2e/backend.ts`.
+    - Hora fija, Open Sans servida desde archivos locales (`@fontsource/open-sans`) y cualquier otra petición externa cortada.
+    - Google Maps es un objeto de mentira que deja el recuadro vacío.
+    - Las páginas que se desplazan dentro de su propio contenedor se capturan enteras, agrandando la ventana.
+    - Job `screens` del CI en `windows-latest`, que sube las diferencias si falla.
+    - Mover un píxel el relleno de los botones hace fallar las 18 pruebas, y dos pasadas seguidas salen idénticas.
 
 ## S. Seguridad
 
@@ -179,13 +190,21 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 
 ## C. Código y mantenimiento
 
-- [ ] **C1 · Dividir las páginas largas** — *Refactor*
+- [x] **C1 · Dividir las páginas largas** — *Refactor* — `dcc8dc2`
   - `UsersPage.tsx` (676 líneas), `StatisticsPage.tsx` (656) e `IncidentDetailPage.tsx` (487) mezclan carga de datos, diálogos y tablas.
   - **Arreglo:** sacar sus piezas a componentes sin estado, con los mismos elementos y clases y en el mismo orden, como M3 en la app. Las capturas de T3 tienen que salir idénticas.
+  - **Hecho:**
+    - Cada página guarda su estado y sus acciones. Sus piezas pasan a `users/`, `statistics/` e `incidentDetail/`:
+      - Los gráficos, las tarjetas, los filtros activos y los diálogos de borrado, ahora sin estado.
+      - Los paneles que ya tenían estado propio (tabla de usuarios, invitaciones, baja de municipio, asignación) se mueven tal cual.
+    - Las páginas bajan de 670, 634 y 505 líneas a 49, 307 y 164.
+    - Las 26 capturas salen idénticas y `lint` sigue con 12 avisos.
+    - Un test impide que un archivo de `src/pages` pase de 350 líneas. Antes fallaba.
 
-- [ ] **C2 · Estilos escritos dentro del código** — *Baja*
+- [x] **C2 · Estilos escritos dentro del código** — *Baja* — `0f56349`
   - La leyenda del mapa ([IncidentsMapPage.tsx:117](src/pages/IncidentsMapPage.tsx:117)) lleva los colores y tamaños dentro de `style={...}`.
   - **Arreglo:** pasarlos a clases de `index.css` con exactamente los mismos valores.
+  - **Hecho:** clases `map-legend*` en `index.css`. La captura del mapa no cambia, y un test impide que vuelvan los estilos dentro del código del mapa. Antes fallaba.
 
 - [x] **C3 · Restos** — *Baja* — `c1cfb47`
   - **Borrar lo que no se usa:** `src/components/CiviumLogo.tsx`, `src/assets/vite.svg`, `public/icons.svg` y la carpeta `civium-web-portal/`, que solo tiene un `README` con el dominio antiguo `api.urvium.app`. Su contenido útil pasa al `README.md` de la raíz, que hoy solo tiene un título.
@@ -267,3 +286,7 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 | 2026-12-17 | R2 | `ea062b2` | `immutable` para `assets/` y `no-cache` para el resto, en `serve.json`. |
 | 2026-12-17 | R3 | `1cf3326` | Solo comentario: el backend ya da `Cache-Control` a las fotos. |
 | 2026-12-17 | C4 | `7ccc3f5` | Detalle con `cancelled`, y `useLatestRequest` en usuarios e invitaciones. |
+| 2026-12-17 | Fase 3 fusionada | `8f237fc` | PR #3, CI en verde y desplegado. `Cache-Control` comprobado en `www.urvium.es`. |
+| 2026-12-17 | T3 | `b9fb239` | 26 capturas con Playwright y job del CI en Windows. |
+| 2026-12-17 | C2 | `0f56349` | Leyenda del mapa con clases de `index.css`. |
+| 2026-12-17 | C1 | `dcc8dc2` | Usuarios, estadísticas y detalle divididos en piezas; capturas idénticas. |
