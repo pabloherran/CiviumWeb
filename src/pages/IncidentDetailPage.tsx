@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { listUsers } from '../api/admin'
 import {
@@ -48,19 +48,27 @@ export function IncidentDetailPage() {
   const [exportingPdf, setExportingPdf] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
 
-  const load = useCallback(() => {
+  // Al pasar de una incidencia a otra, la respuesta de la anterior se
+  // descarta aunque llegue después (bandera `cancelled`, como en el listado).
+  useEffect(() => {
     if (!id) return
+    let cancelled = false
     setLoading(true)
     setError(null)
     getIncidentById(id)
-      .then(setIncident)
-      .catch((err) => setError(getErrorMessage(err, 'No se ha podido cargar la incidencia.')))
-      .finally(() => setLoading(false))
+      .then((data) => {
+        if (!cancelled) setIncident(data)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err, 'No se ha podido cargar la incidencia.'))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [id])
-
-  useEffect(() => {
-    load()
-  }, [load])
 
   if (loading) return <p className="hint">Cargando incidencia…</p>
   if (error && !incident) return <div className="form-error">{error}</div>
@@ -295,11 +303,21 @@ function AssignmentPanel({
   const [reopenError, setReopenError] = useState<string | null>(null)
 
   useEffect(() => {
+    let cancelled = false
     setLoadingOperators(true)
     listUsers(incident.municipalityId ?? undefined)
-      .then((users) => setOperators(users.filter((u) => u.role === 'OPERATOR' && u.active)))
-      .catch((err) => setError(getErrorMessage(err, 'No se han podido cargar los operarios de este municipio.')))
-      .finally(() => setLoadingOperators(false))
+      .then((users) => {
+        if (!cancelled) setOperators(users.filter((u) => u.role === 'OPERATOR' && u.active))
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err, 'No se han podido cargar los operarios de este municipio.'))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingOperators(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [incident.municipalityId])
 
   async function handleAssign() {

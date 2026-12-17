@@ -9,6 +9,7 @@ import {
   setUserActive,
 } from '../api/admin'
 import { getProvinces, searchMunicipalities } from '../api/municipalities'
+import { useLatestRequest } from '../hooks/useLatestRequest'
 import { useMunicipalityNames } from '../hooks/useMunicipalityNames'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
@@ -82,15 +83,24 @@ function UsersTable({
   const [orphanedIncidents, setOrphanedIncidents] = useState<number | null>(null)
   const [offboardIne, setOffboardIne] = useState<string | null>(null)
 
+  const startUsersRequest = useLatestRequest()
+
   function reload() {
+    const isCurrent = startUsersRequest()
     setLoading(true)
     listUsers()
-      .then(setUsers)
-      .catch((err) => setError(getErrorMessage(err, 'No se han podido cargar los usuarios.')))
-      .finally(() => setLoading(false))
+      .then((data) => {
+        if (isCurrent()) setUsers(data)
+      })
+      .catch((err) => {
+        if (isCurrent()) setError(getErrorMessage(err, 'No se han podido cargar los usuarios.'))
+      })
+      .finally(() => {
+        if (isCurrent()) setLoading(false)
+      })
   }
 
-  useEffect(reload, [refreshToken])
+  useEffect(reload, [refreshToken, startUsersRequest])
 
   // Nombre de municipio a partir del código INE (caché compartida, ver useMunicipalityNames).
   const municipalityNames = useMunicipalityNames(users.map((u) => u.municipalityId))
@@ -519,15 +529,24 @@ function InvitationsPanel({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const [municipalityId, setMunicipalityId] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const startInvitationsRequest = useLatestRequest()
+
   function reload() {
+    const isCurrent = startInvitationsRequest()
     setLoading(true)
     listInvitations()
-      .then(setInvitations)
-      .catch((err) => setError(getErrorMessage(err, 'No se han podido cargar las invitaciones.')))
-      .finally(() => setLoading(false))
+      .then((data) => {
+        if (isCurrent()) setInvitations(data)
+      })
+      .catch((err) => {
+        if (isCurrent()) setError(getErrorMessage(err, 'No se han podido cargar las invitaciones.'))
+      })
+      .finally(() => {
+        if (isCurrent()) setLoading(false)
+      })
   }
 
-  useEffect(reload, [])
+  useEffect(reload, [startInvitationsRequest])
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()

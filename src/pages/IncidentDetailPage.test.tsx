@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { delay, http, HttpResponse } from 'msw'
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AuthProvider } from '../context/AuthContext'
 import { makeIncident, makeUser, storeSession } from '../test/fixtures'
@@ -109,5 +109,37 @@ describe('IncidentDetailPage: acciones', () => {
 
     await screen.findByRole('button', { name: 'Asignar' })
     expect(screen.queryByRole('button', { name: 'Eliminar incidencia' })).not.toBeInTheDocument()
+  })
+})
+
+describe('IncidentDetailPage: respuestas que llegan tarde', () => {
+  it('no pinta la incidencia anterior si su respuesta llega después de cambiar de incidencia', async () => {
+    storeSession(makeUser('MUNICIPAL_ADMIN'))
+    const first = makeIncident({ id: 'inc-1', title: 'Farola apagada' })
+    const second = makeIncident({ id: 'inc-2', title: 'Bache en la acera' })
+    server.use(
+      http.get(api('incidencias/inc-1'), async () => {
+        await delay(150)
+        return HttpResponse.json(first)
+      }),
+      http.get(api('incidencias/inc-2'), () => HttpResponse.json(second)),
+      http.get(api('admin/users'), () => HttpResponse.json([operator])),
+    )
+    const router = createMemoryRouter(
+      [{ path: '/incidencias/:id', element: <IncidentDetailPage /> }],
+      { initialEntries: ['/incidencias/inc-1'] },
+    )
+    render(
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>,
+    )
+
+    await act(() => router.navigate('/incidencias/inc-2'))
+    expect(await screen.findByText('Bache en la acera')).toBeInTheDocument()
+
+    await act(() => delay(250))
+    expect(screen.getByText('Bache en la acera')).toBeInTheDocument()
+    expect(screen.queryByText('Farola apagada')).not.toBeInTheDocument()
   })
 })
