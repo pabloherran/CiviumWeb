@@ -11,12 +11,15 @@ interface AuthenticatedImageProps {
 /**
  * <img> para fotos de incidencias.
  *
- * El endpoint /uploads/... exige JWT (misma razón por la que la app Android
- * no usa un simple <img>/AsyncImage con la URL a pelo, sino que descarga el
- * bitmap a mano añadiendo "Authorization: Bearer ..." — ver
- * loadBitmapWithAuth en IncidentDetailScreen.kt). Un <img src="..."> del
- * navegador no puede mandar cabeceras, así que pedimos el binario con axios
- * (que ya añade el token vía interceptor) y lo mostramos como blob: URL.
+ * El endpoint /uploads/... exige JWT (en la app Android, Coil añade el token
+ * con un interceptor). Un <img src="..."> del navegador no puede mandar
+ * cabeceras, así que pedimos el binario con axios (que ya añade el token vía
+ * interceptor) y lo mostramos como blob: URL.
+ *
+ * No hace falta caché propia: el backend responde a las fotos con
+ * "Cache-Control: private, max-age=31536000, immutable" (cada URL es única),
+ * y la caché HTTP del navegador también sirve a estas peticiones, así que
+ * volver a abrir un detalle no descarga la foto otra vez.
  */
 export function AuthenticatedImage({ src, alt, className }: AuthenticatedImageProps) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null)

@@ -1,9 +1,6 @@
-import { TOKEN_STORAGE_KEY } from '../api/client'
+import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../api/client'
 import type { Incident } from '../types/incident'
 import type { User, UserRole } from '../types/user'
-
-/** Misma clave que usa AuthContext para guardar el usuario. */
-const USER_STORAGE_KEY = 'urvium_portal_user'
 
 export function makeUser(role: UserRole, overrides: Partial<User> = {}): User {
   return {

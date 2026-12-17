@@ -12,6 +12,7 @@ function unauthorized() {
 describe('apiClient', () => {
   beforeEach(() => {
     localStorage.setItem(TOKEN_STORAGE_KEY, 'token-guardado')
+    localStorage.setItem('urvium_portal_user', '{"name":"Admin"}')
     window.history.pushState({}, '', '/incidencias')
   })
 
@@ -36,6 +37,7 @@ describe('apiClient', () => {
     await expect(getIncidents()).rejects.toMatchObject({ response: { status: 401 } })
 
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(localStorage.getItem('urvium_portal_user')).toBeNull()
     expect(redirect).toHaveBeenCalledTimes(1)
     expect(requests).toHaveLength(1)
   })
