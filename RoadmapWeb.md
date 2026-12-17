@@ -23,26 +23,30 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 ## Estado y cómo retomar (17/12/2026)
 
-**Hecho:** la fase 1 sin T3 (T1, T2 y H1), en la rama `fase-1-base`, que aún no está subida. Lleva también los dos commits del roadmap (`2c16a36` y `192651f`), que solo estaban en el PC de Pablo.
+**Hecho:**
 
-- Node 26 instalado en el PC de Pablo con winget el 17/12. El CI y `.nvmrc` siguen en 22.
-- `npm test` ejecuta Vitest. El backend se simula con MSW y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
+- **Fase 1** (T1, T2 y H1): fusionada en el PR #1 (`5bd4634`) y desplegada en Railway el 17/12.
+- **Fase 2** (S1, R1, C3, H2 y S3): en la rama `fase-2-seguridad-rendimiento`, que aún no está subida. H2 (Node 22) y S3 (`npm audit`) se añadieron a esta fase por decisión de Pablo del 17/12.
+- Firebase se conserva y se documenta en el `README` como destino futuro (decisión de Pablo, 17/12).
+- Node 26 está instalado en el PC de Pablo (winget, 17/12). El CI usa el 22 de `.nvmrc`.
+- `npm test` ejecuta Vitest. El backend se simula con MSW, y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
 
-**Pendiente de la fase 1:**
+**Pendiente de la fase 2:**
 
-- Subir la rama y abrir el PR cuando Pablo lo diga, y comprobar en el CI que T1 sale en verde.
+- Subir la rama y abrir el PR cuando Pablo lo diga, y esperar al CI, que ahora también ejecuta `npm audit`.
+- Tras fusionar:
+  - comprobar que Railway construye con Node 22 (H2) y que el portal carga;
+  - comprobar las cabeceras de S1 en `www.urvium.es`;
+  - recorrer el listado, las estadísticas, los usuarios y los municipios cliente con una sesión real (R1). Pablo tiene que iniciar sesión.
 
-**Siguiente:** la fase 2 (S1, R1 y C3), en otra rama y otro PR.
+**Siguiente:** la fase 3 (R2, R3, S2 y C4).
 
-**Para decidir:**
-
-- Railway construye con Nixpacks, que toma la versión de Node de `engines` (`>=20.19.0`), así que probablemente despliega con Node 20, que ya no tiene soporte. Para pasarlo a 22 basta con `engines: ">=22.12.0"`, pero cambia el entorno del despliegue y hay que comprobar que sale bien.
-- `npm audit` avisa de vulnerabilidades altas y una crítica en dependencias que ya estaban, entre ellas `axios` y las de `serve`. Merece una tarea propia.
+**Fuera del roadmap:** `https://urvium.es` (sin `www`) no funciona. En el DNS faltan el CNAME a `7gad4ze6.up.railway.app` y el TXT de verificación `_railway-verify` que pide Railway. Solo lo puede arreglar Pablo en su proveedor de DNS.
 
 **Saldo de uso:** a Pablo le queda poco saldo esta semana; se restablece el martes 22/12/2026 a las 12:00. Para gastar menos, el trabajo va **en este orden y con un PR por fase**, no uno por tarea:
 
 1. T1 (CI), T2 (tests unitarios) y H1. Sin esto, la web no tiene red de seguridad.
-2. S1 (cabeceras de seguridad), R1 (caché de municipios) y C3 (restos). Son baratas y se notan.
+2. S1 (cabeceras de seguridad), R1 (caché de municipios) y C3 (restos). Son baratas y se notan. Se añadieron H2 (Node 22) y S3 (`npm audit`).
 3. R2, R3, S2 y C4.
 4. Después del martes: T3 (capturas), C1 (dividir páginas), C2 y las decisiones D1–D4.
 
@@ -79,7 +83,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 ---
 
-## Valoración actual: 6,5/10 (17/12/2026)
+## Valoración actual: 7,5/10 (17/12/2026)
 
 **Lo que está bien:**
 
@@ -92,9 +96,9 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 **Lo que la baja:**
 
 1. **Pocos tests.** Desde la fase 1 hay CI y 31 tests unitarios de la sesión, los errores, los filtros y las acciones del detalle, pero no hay tests de capturas (T3) y el resto de páginas no se prueba.
-2. **La misma lógica copiada cuatro veces**: la descarga de los nombres de municipios por provincia (W-R1). Además, cada vez que se entra en una página se vuelven a pedir los mismos cientos de municipios.
-3. **Sin cabeceras de seguridad ni de caché** en el servidor que sirve la web (`serve`). El portal se puede incrustar en otra web y los archivos se descargan de nuevo en cada visita.
-4. **Restos**: componentes y archivos que no se usan, un `README` con el dominio antiguo, `lang="en"` en una web en español y configuración de Firebase sin usar.
+2. **Sin cabeceras de caché** (R2): los archivos se descargan de nuevo en cada visita. Las de seguridad ya están (S1).
+3. **Páginas largas** que mezclan carga de datos, diálogos y tablas (C1), y peticiones que no se cancelan al cambiar de página (C4).
+4. **Detalles**: `lang="en"` en una web en español y los datos del usuario que quedan en `localStorage` tras un 401 (S2).
 
 ---
 
@@ -103,7 +107,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 | Fase | Objetivo | Tareas |
 |---|---|---|
 | 1. Base | Poder cambiar con seguridad | T1, T2, H1 |
-| 2. Seguridad y rendimiento | Proteger el portal y cargar antes | S1, R1, C3 |
+| 2. Seguridad y rendimiento | Proteger el portal y cargar antes | S1, R1, C3, H2, S3 |
 | 3. Lo que queda de lo barato | Cerrar los detalles | R2, R3, S2, C4 |
 | 4. Después del 22/12 | Capturas y refactor | T3, C1, C2 |
 | Decisiones | Solo con tu aprobación | D1, D2, D3, D4 |
@@ -136,7 +140,7 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 
 ## S. Seguridad
 
-- [ ] **S1 · Cabeceras de seguridad** — *Media*
+- [x] **S1 · Cabeceras de seguridad** — *Media* — `de9950c`
   - **Problema:** `serve` sirve la web sin cabeceras de seguridad. Otra página puede incrustar el portal en un `iframe` y engañar a un administrador para que pulse un botón (por ejemplo, «Eliminar»).
   - **Arreglo:** un `public/serve.json`, que Vite copia a `dist/` y `serve` lee, con:
     - `X-Frame-Options: DENY`
@@ -144,6 +148,11 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
     - `Referrer-Policy: strict-origin-when-cross-origin`
     - una `Permissions-Policy` restrictiva.
   - **No cambia** nada visible. La política de contenido (CSP) va aparte, en D3.
+  - **Hecho:** `public/serve.json` con las cuatro cabeceras. La `Permissions-Policy` bloquea cámara, micrófono, ubicación, pagos y USB, y deja `fullscreen=(self)` para el botón de pantalla completa de Google Maps. Comprobado con `serve -s dist`: las cabeceras salen en todas las rutas y la SPA sigue respondiendo. `firebase.json` lleva las mismas, y un test comprueba que no se separen.
+
+- [x] **S3 · Vulnerabilidades de las dependencias** — *Alta* — `66a11ae`
+  - **Problema:** `npm audit` daba 11 avisos (2 críticos, 8 altos) en dependencias que ya estaban: `axios`, `react-router`, `serve` (`compression`), `cross-spawn`, `fast-uri` y `follow-redirects`, entre otras.
+  - **Hecho:** `npm audit fix`, sin `--force`, los resuelve todos. Solo suben versiones de parche y menores (`axios` 1.22.0, `react-router` 7.18.8, `serve` 14.2.8, `vite` 8.4.4). El CI ejecuta `npm audit --audit-level=high`, que antes fallaba.
 
 - [ ] **S2 · Restos de la sesión al caducar** — *Baja*
   - **Problema:** al recibir un 401, el interceptor ([client.ts:32](src/api/client.ts:32)) borra el token, pero deja en `localStorage` los datos del usuario (`urvium_portal_user`: nombre, email, rol y municipio).
@@ -151,11 +160,12 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 
 ## R. Rendimiento
 
-- [ ] **R1 · Nombres de municipios con una sola caché** — *Media*
+- [x] **R1 · Nombres de municipios con una sola caché** — *Media* — `28c807b`
   - **Problema:**
     - El listado ([IncidentsListPage.tsx:84](src/pages/IncidentsListPage.tsx:84)), las estadísticas, los usuarios y los municipios cliente copian la misma lógica: por cada provincia, pedir sus municipios con `limit=10000` para traducir los códigos INE.
     - La caché vive dentro de cada página, así que al volver del detalle al listado se piden otra vez los mismos datos.
   - **Arreglo:** un único hook `useMunicipalityNames`, con una caché compartida por toda la sesión del navegador. Las peticiones son las mismas, pero cada provincia se pide una sola vez.
+  - **Hecho:** `src/hooks/useMunicipalityNames.ts`, usado por las cuatro páginas. Si una provincia falla, la vuelve a pedir la siguiente página que la necesite. Los tests comprueban que, al volver al listado, no se repiten las peticiones (antes salían dos por provincia).
 
 - [ ] **R2 · Caché de los archivos de la web** — *Media*
   - **Problema:** los archivos de `assets/` llevan un hash en el nombre y no cambian nunca, pero se sirven sin `Cache-Control`. El navegador vuelve a pedirlos en cada visita.
@@ -175,9 +185,10 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
   - La leyenda del mapa ([IncidentsMapPage.tsx:117](src/pages/IncidentsMapPage.tsx:117)) lleva los colores y tamaños dentro de `style={...}`.
   - **Arreglo:** pasarlos a clases de `index.css` con exactamente los mismos valores.
 
-- [ ] **C3 · Restos** — *Baja*
+- [x] **C3 · Restos** — *Baja* — `c1cfb47`
   - **Borrar lo que no se usa:** `src/components/CiviumLogo.tsx`, `src/assets/vite.svg`, `public/icons.svg` y la carpeta `civium-web-portal/`, que solo tiene un `README` con el dominio antiguo `api.urvium.app`. Su contenido útil pasa al `README.md` de la raíz, que hoy solo tiene un título.
   - **Firebase:** `firebase.json`, `.firebaserc.example` y el workflow de Firebase solo tienen sentido si algún día se despliega allí. Se borran o se dejan documentados como alternativa (tú decides). **Recomendación (17/12):** conservarlos y documentarlos, porque la migración a Google Cloud con el primer cliente puede llevar la web a Firebase Hosting. El workflow sí lo sustituye T1.
+  - **Hecho:** borrados los cuatro restos. El `README.md` de la raíz explica el stack, los scripts, el CI, el despliegue en Railway y Firebase Hosting como destino previsto. Pablo decidió conservar Firebase. Un test impide que vuelvan los restos o el dominio antiguo.
 
 - [ ] **C4 · Peticiones que no se cancelan** — *Baja*
   - El detalle ([IncidentDetailPage.tsx](src/pages/IncidentDetailPage.tsx)) y las recargas de usuarios e invitaciones no descartan la respuesta si se cambia de página antes de que llegue. Pasa poco, pero puede pintar datos de la incidencia anterior.
@@ -188,7 +199,11 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 - [x] **H1 · Versiones y metadatos** — *Base* — `ce37296`
   - Alinear Node en `.nvmrc` (22), `engines` (>=20.19) y el CI.
   - Darle a `package.json` la versión real del portal (hoy `0.0.0`).
-  - **Hecho:** versión `1.1.0` en `package.json` y `package-lock.json`. El CI lee `.nvmrc` (22), que cumple `engines`. `engines` no se toca porque Railway decide con él la versión de Node (ver «Para decidir»). Un test comprueba las tres cosas.
+  - **Hecho:** versión `1.1.0` en `package.json` y `package-lock.json`. El CI lee `.nvmrc` (22), que cumple `engines`. `engines` se dejó para H2, porque Railway decide con él la versión de Node. Un test comprueba las tres cosas.
+
+- [x] **H2 · Node 22 en Railway** — *Media* — `5962982`
+  - **Problema:** Nixpacks elige la versión de Node con `engines` (`>=20.19.0`), así que Railway podía construir con Node 20, que no tiene soporte desde abril de 2026.
+  - **Hecho:** `engines` pasa a `>=22.12.0`, el mínimo de la rama 22 que admite Vite 8. Un test lo comprueba. Falta ver tras fusionar que el despliegue sale bien.
 
 ---
 
@@ -234,3 +249,9 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 | 2026-12-17 | T1 | `1f45c53` | Workflow de CI (build, lint y, desde T2, tests) con el Node de `.nvmrc`. Sustituye al de Firebase. |
 | 2026-12-17 | T2 | `0084544` | Vitest, Testing Library y MSW: 27 tests. `loginRedirect` para poder probar el 401. |
 | 2026-12-17 | H1 | `ce37296` | Versión 1.1.0. `engines` queda pendiente de decidir por Railway. |
+| 2026-12-17 | Fase 1 fusionada | `5bd4634` | PR #1, CI en verde y desplegado en Railway. |
+| 2026-12-17 | S1 | `de9950c` | Cabeceras de seguridad en `serve.json`, y las mismas en `firebase.json`. |
+| 2026-12-17 | R1 | `28c807b` | `useMunicipalityNames`: cada provincia se pide una vez por sesión. |
+| 2026-12-17 | C3 | `c1cfb47` | Restos borrados y `README` nuevo. Firebase se conserva (decisión de Pablo). |
+| 2026-12-17 | H2 | `5962982` | `engines` a `>=22.12.0` para que Railway construya con Node 22 (decisión de Pablo). |
+| 2026-12-17 | S3 | `66a11ae` | `npm audit fix`: 0 vulnerabilidades. El CI ejecuta `npm audit` (decisión de Pablo). |
