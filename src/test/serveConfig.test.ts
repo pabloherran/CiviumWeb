@@ -22,7 +22,13 @@ function headersForEveryPath(): Record<string, string> {
   return headersFor(['**'])
 }
 
-const SECURITY_HEADERS = ['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']
+const SECURITY_HEADERS = [
+  'X-Frame-Options',
+  'X-Content-Type-Options',
+  'Referrer-Policy',
+  'Permissions-Policy',
+  'Content-Security-Policy-Report-Only',
+]
 
 describe('serve.json: cabeceras de seguridad', () => {
   it('impide incrustar el portal en otra web', () => {
@@ -43,6 +49,46 @@ describe('serve.json: cabeceras de seguridad', () => {
       expect(policy).toContain(feature)
     }
     expect(policy).toContain('fullscreen=(self)')
+  })
+})
+
+describe('serve.json: política de contenido (D3)', () => {
+  /** Las fuentes permitidas de cada directiva de la CSP. */
+  function csp(): Record<string, string[]> {
+    const value = headersForEveryPath()['Content-Security-Policy-Report-Only'] ?? ''
+    return Object.fromEntries(
+      value
+        .split(';')
+        .map((d) => d.trim().split(/\s+/))
+        .filter((parts) => parts[0])
+        .map(([name, ...sources]) => [name, sources]),
+    )
+  }
+
+  it('de momento solo informa: no bloquea nada hasta comprobarla con una sesión real', () => {
+    expect(headersForEveryPath()['Content-Security-Policy-Report-Only']).toBeTruthy()
+    expect(headersForEveryPath()['Content-Security-Policy']).toBeUndefined()
+  })
+
+  it('solo deja ejecutar scripts propios y los de Google Maps, nunca scripts en línea', () => {
+    const scripts = csp()['script-src']
+    expect(scripts).toContain("'self'")
+    expect(scripts).toContain('https://*.googleapis.com')
+    expect(scripts).not.toContain("'unsafe-inline'")
+    expect(scripts).not.toContain("'unsafe-eval'")
+    expect(csp()['default-src']).toEqual(["'self'"])
+    expect(csp()['object-src']).toEqual(["'none'"])
+  })
+
+  it('deja llegar a la API, las fotos (blob:) y las fuentes de Google', () => {
+    expect(csp()['connect-src']).toContain('https://api.urvium.es')
+    expect(csp()['img-src']).toContain('blob:')
+    expect(csp()['font-src']).toContain('https://fonts.gstatic.com')
+    expect(csp()['style-src']).toContain('https://fonts.googleapis.com')
+  })
+
+  it('tampoco deja incrustar el portal en otra web', () => {
+    expect(csp()['frame-ancestors']).toEqual(["'none'"])
   })
 })
 

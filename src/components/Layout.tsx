@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { ROLE_LABELS } from '../utils/labels'
@@ -54,7 +55,10 @@ export function Layout() {
         </div>
       </aside>
       <main className="content">
-        <Outlet />
+        {/* El menú se queda mientras llega la página (D4). */}
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )

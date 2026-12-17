@@ -15,8 +15,19 @@ export const loginRedirect = {
   },
 }
 
+/**
+ * Tiempo máximo de espera de una petición. Sin él, si el backend se queda
+ * colgado la página muestra «Cargando…» para siempre; al pasarlo se ve el
+ * mensaje de error de cada página («No se ha podido conectar…»).
+ */
+export const REQUEST_TIMEOUT_MS = 30_000
+
+/** Los PDF los genera el backend al vuelo y pueden tardar más. */
+export const PDF_TIMEOUT_MS = 120_000
+
 export const apiClient = axios.create({
   baseURL: BASE_URL,
+  timeout: REQUEST_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

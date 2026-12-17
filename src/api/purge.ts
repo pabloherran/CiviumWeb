@@ -1,4 +1,4 @@
-import { apiClient } from './client'
+import { apiClient, PDF_TIMEOUT_MS } from './client'
 
 export type PurgeBatchStatus = 'PENDING_CONFIRMATION' | 'EXECUTED' | 'CANCELLED'
 
@@ -22,6 +22,7 @@ export async function listPurgeBatches(): Promise<PurgeBatch[]> {
 export async function downloadPurgeBatchPdf(id: string): Promise<Blob> {
   const { data } = await apiClient.get<Blob>(`admin/purge-batches/${id}/pdf`, {
     responseType: 'blob',
+    timeout: PDF_TIMEOUT_MS,
   })
   return data
 }

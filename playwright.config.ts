@@ -25,7 +25,9 @@ export default defineConfig({
     colorScheme: 'light',
   },
   webServer: {
-    command: 'npm run build && npx vite preview --port 4173 --strictPort',
+    // `serve` con public/serve.json, como en producción: así las capturas
+    // también comprueban la política de contenido (CSP).
+    command: 'npm run build && npx serve -s dist -l 4173',
     url: 'http://localhost:4173',
     reuseExistingServer: false,
     timeout: 180_000,
