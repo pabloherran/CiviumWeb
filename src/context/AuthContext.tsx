@@ -7,11 +7,9 @@ import {
   type ReactNode,
 } from 'react'
 import { login as loginRequest, register as registerRequest } from '../api/auth'
-import { TOKEN_STORAGE_KEY } from '../api/client'
+import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../api/client'
 import type { AuthRegisterRequest } from '../types/auth'
 import type { User } from '../types/user'
-
-const USER_STORAGE_KEY = 'urvium_portal_user'
 
 const ROLE_MISMATCH_MESSAGE =
   'Este portal es solo para administradores municipales. Tu cuenta no tiene ese rol.'
