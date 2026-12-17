@@ -806,6 +806,36 @@ code {
   border: 1px solid var(--color-border);
 }
 
+/* Leyenda de colores de los marcadores del mapa. */
+.map-legend {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.map-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.map-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.map-legend-dot-open {
+  background: #f5a623;
+}
+
+.map-legend-dot-in-progress {
+  background: #4a90d9;
+}
+
 .map-info-window {
   display: flex;
   flex-direction: column;
