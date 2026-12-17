@@ -20,8 +20,14 @@ describe('metadatos del proyecto', () => {
 
   it('el Node de .nvmrc cumple engines', () => {
     const [minMajor, minMinor] = pkg.engines.node.replace('>=', '').split('.').map(Number)
-    const [major, minor = 0] = nvmrc.trim().split('.').map(Number)
+    // .nvmrc puede dar solo la versión mayor: entonces vale la última de esa rama.
+    const [major, minor = Infinity] = nvmrc.trim().split('.').map(Number)
     expect(major > minMajor || (major === minMajor && minor >= minMinor)).toBe(true)
+  })
+
+  it('engines exige Node 22 o superior, porque Railway elige la versión con él', () => {
+    const minMajor = Number(pkg.engines.node.replace('>=', '').split('.')[0])
+    expect(minMajor).toBeGreaterThanOrEqual(22)
   })
 
   it('el CI usa el Node de .nvmrc', () => {
