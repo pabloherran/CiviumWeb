@@ -56,8 +56,10 @@ src/
   hooks/        useMunicipalityNames (nombres de municipio con caché compartida)
   routes/       ProtectedRoute
   components/   Layout, Modal, StatusBadge, AuthenticatedImage
-  pages/        una página por ruta
+  pages/        una página por ruta; las largas guardan sus piezas sin estado
+                en una carpeta propia (users/, statistics/, incidentDetail/)
   test/         servidor MSW, datos de prueba y configuración de los tests
+e2e/            tests de capturas (Playwright) y sus referencias
 ```
 
 ## Integración continua
