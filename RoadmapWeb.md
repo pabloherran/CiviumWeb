@@ -21,6 +21,52 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 ---
 
+## Estado y cómo retomar (17/12/2026)
+
+**Hecho:** nada todavía. El commit que añade este roadmap (`2c16a36`) solo está en el PC de Pablo: `main` va 1 commit por delante de `origin/main`. Se sube con el primer PR.
+
+**Siguiente:** la fase 1 sin T3, es decir, T1, T2 y H1, en una rama y un solo PR.
+
+**Saldo de uso:** a Pablo le queda poco saldo esta semana; se restablece el martes 22/12/2026 a las 12:00. Para gastar menos, el trabajo va **en este orden y con un PR por fase**, no uno por tarea:
+
+1. T1 (CI), T2 (tests unitarios) y H1. Sin esto, la web no tiene red de seguridad.
+2. S1 (cabeceras de seguridad), R1 (caché de municipios) y C3 (restos). Son baratas y se notan.
+3. R2, R3, S2 y C4.
+4. Después del martes: T3 (capturas), C1 (dividir páginas), C2 y las decisiones D1–D4.
+
+Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho y este apartado al día.
+
+**Cómo se trabaja** (igual que en el backend):
+
+1. Rama propia desde `main` al día (`git switch -c <fase>`).
+2. Para cada tarea:
+   - el código y sus tests, comprobando que el test falla sin el arreglo;
+   - `npm run build`, `npm run lint` y los tests, todo limpio;
+   - un commit propio, en inglés.
+3. Al final de la fase, un commit del roadmap:
+   - hash de cada tarea y su `[x]`;
+   - filas en el «Registro de cambios»;
+   - este apartado y la valoración al día.
+4. Se le enseña a Pablo lo que ha cambiado. Cuando diga «Súbela y abre el PR»:
+   - push y PR desde Claude in Chrome (`gh` no está instalado), con la descripción en español;
+   - esperar al CI unos 4 minutos y dar el resultado sin que haga falta pedirlo.
+5. Se fusiona solo cuando Pablo diga «Fusiónalo». La web se sirve desde Railway (`railway.json`). Tras fusionar, comprobar que el despliegue sale bien y que el portal carga.
+6. Siempre en español con Pablo.
+
+**Contexto de los otros proyectos:**
+
+- **Backend** (`D:\App Android Ciudadana\Backend\IncidenciasBackend`, 8,5/10): su roadmap está terminado.
+  - Desde D5 (17/12), todos los errores llegan con su código real y el cuerpo `{"error": "mensaje en español"}`, que `getErrorMessage` ya lee.
+  - Desde D2, el login y la recuperación de contraseña pueden responder 429 con un mensaje claro.
+  - La web no tiene que cambiar por ninguna de las dos cosas.
+- **Hosting:** Railway es provisional. Con el primer cliente, que será una administración pública, todo pasa a Google Cloud por el ENS (ver «Migración a Google Cloud» en `RoadmapBackend.md`). No hay que atar nada nuevo a Railway.
+  - Las cabeceras de S1 y R2 van en `serve.json`, que funciona igual en cualquier hosting que use `serve`.
+  - Si la web acaba en Firebase Hosting, que también es de Google, esas cabeceras hay que copiarlas a `firebase.json`.
+  - Por eso, en C3 se recomienda **conservar** la configuración de Firebase, documentada como destino futuro.
+- **App Android** (9/10): no depende de este roadmap.
+
+---
+
 ## Valoración actual: 6/10 (16/12/2026)
 
 **Lo que está bien:**
@@ -44,10 +90,13 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 | Fase | Objetivo | Tareas |
 |---|---|---|
-| 1. Base | Poder cambiar con seguridad | T1, T2, T3, H1 |
-| 2. Seguridad y rendimiento | Proteger el portal y cargar antes | S1, S2, R1, R2, R3 |
-| 3. Refactor interno | Código fácil de tocar | C1, C2, C3, C4 |
+| 1. Base | Poder cambiar con seguridad | T1, T2, H1 |
+| 2. Seguridad y rendimiento | Proteger el portal y cargar antes | S1, R1, C3 |
+| 3. Lo que queda de lo barato | Cerrar los detalles | R2, R3, S2, C4 |
+| 4. Después del 22/12 | Capturas y refactor | T3, C1, C2 |
 | Decisiones | Solo con tu aprobación | D1, D2, D3, D4 |
+
+Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»). T3 pasa a la fase 4 porque solo hace falta antes de C1 y C2, que son las tareas que pueden cambiar algo visible.
 
 ---
 
@@ -114,7 +163,7 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 - [ ] **C3 · Restos** — *Baja*
   - **Borrar lo que no se usa:** `src/components/CiviumLogo.tsx`, `src/assets/vite.svg`, `public/icons.svg` y la carpeta `civium-web-portal/`, que solo tiene un `README` con el dominio antiguo `api.urvium.app`. Su contenido útil pasa al `README.md` de la raíz, que hoy solo tiene un título.
-  - **Firebase:** `firebase.json`, `.firebaserc.example` y el workflow de Firebase solo tienen sentido si algún día se despliega allí. Se borran o se dejan documentados como alternativa (tú decides).
+  - **Firebase:** `firebase.json`, `.firebaserc.example` y el workflow de Firebase solo tienen sentido si algún día se despliega allí. Se borran o se dejan documentados como alternativa (tú decides). **Recomendación (17/12):** conservarlos y documentarlos, porque la migración a Google Cloud con el primer cliente puede llevar la web a Firebase Hosting. El workflow sí lo sustituye T1.
 
 - [ ] **C4 · Peticiones que no se cancelan** — *Baja*
   - El detalle ([IncidentDetailPage.tsx](src/pages/IncidentDetailPage.tsx)) y las recargas de usuarios e invitaciones no descartan la respuesta si se cambia de página antes de que llegue. Pasa poco, pero puede pintar datos de la incidencia anterior.
@@ -166,3 +215,4 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 | Fecha | Tarea | Commit | Notas |
 |---|---|---|---|
 | 2026-12-16 | Roadmap creado | — | Revisión completa del portal (API, sesión, páginas, build y despliegue) tras terminar la fase 6 de la app. |
+| 2026-12-17 | Estado y cómo retomar | — | Forma de trabajar, contexto del backend (D2, D5) y de la migración a Google Cloud, y nuevo orden por el saldo de uso: T3 pasa a después del 22/12. |
