@@ -23,9 +23,21 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 ## Estado y cómo retomar (17/12/2026)
 
-**Hecho:** nada todavía. El commit que añade este roadmap (`2c16a36`) solo está en el PC de Pablo: `main` va 1 commit por delante de `origin/main`. Se sube con el primer PR.
+**Hecho:** la fase 1 sin T3 (T1, T2 y H1), en la rama `fase-1-base`, que aún no está subida. Lleva también los dos commits del roadmap (`2c16a36` y `192651f`), que solo estaban en el PC de Pablo.
 
-**Siguiente:** la fase 1 sin T3, es decir, T1, T2 y H1, en una rama y un solo PR.
+- Node 26 instalado en el PC de Pablo con winget el 17/12. El CI y `.nvmrc` siguen en 22.
+- `npm test` ejecuta Vitest. El backend se simula con MSW y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
+
+**Pendiente de la fase 1:**
+
+- Subir la rama y abrir el PR cuando Pablo lo diga, y comprobar en el CI que T1 sale en verde.
+
+**Siguiente:** la fase 2 (S1, R1 y C3), en otra rama y otro PR.
+
+**Para decidir:**
+
+- Railway construye con Nixpacks, que toma la versión de Node de `engines` (`>=20.19.0`), así que probablemente despliega con Node 20, que ya no tiene soporte. Para pasarlo a 22 basta con `engines: ">=22.12.0"`, pero cambia el entorno del despliegue y hay que comprobar que sale bien.
+- `npm audit` avisa de vulnerabilidades altas y una crítica en dependencias que ya estaban, entre ellas `axios` y las de `serve`. Merece una tarea propia.
 
 **Saldo de uso:** a Pablo le queda poco saldo esta semana; se restablece el martes 22/12/2026 a las 12:00. Para gastar menos, el trabajo va **en este orden y con un PR por fase**, no uno por tarea:
 
@@ -67,7 +79,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 ---
 
-## Valoración actual: 6/10 (16/12/2026)
+## Valoración actual: 6,5/10 (17/12/2026)
 
 **Lo que está bien:**
 
@@ -79,7 +91,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 **Lo que la baja:**
 
-1. **Ningún test y ningún CI.** El único workflow (`deploy-firebase.yml`) está sin configurar y despliega en Firebase, pero la web se sirve desde Railway.
+1. **Pocos tests.** Desde la fase 1 hay CI y 31 tests unitarios de la sesión, los errores, los filtros y las acciones del detalle, pero no hay tests de capturas (T3) y el resto de páginas no se prueba.
 2. **La misma lógica copiada cuatro veces**: la descarga de los nombres de municipios por provincia (W-R1). Además, cada vez que se entra en una página se vuelven a pedir los mismos cientos de municipios.
 3. **Sin cabeceras de seguridad ni de caché** en el servidor que sirve la web (`serve`). El portal se puede incrustar en otra web y los archivos se descargan de nuevo en cada visita.
 4. **Restos**: componentes y archivos que no se usan, un `README` con el dominio antiguo, `lang="en"` en una web en español y configuración de Firebase sin usar.
@@ -102,11 +114,12 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 
 ## T. Tests e integración continua
 
-- [ ] **T1 · Integración continua en GitHub** — *Base*
+- [x] **T1 · Integración continua en GitHub** — *Base* — `1f45c53`
   - **Arreglo:** sustituir `deploy-firebase.yml` (sin configurar) por un workflow que, en cada push y pull request a `main`, haga `npm ci`, `npm run build` y `npm run lint` con la versión de Node de `.nvmrc`. Hoy `.nvmrc` dice 22 y el workflow usa 20.
   - **Verificación:** sale en verde, y en rojo con un error de tipos metido a propósito.
+  - **Hecho:** `ci.yml` sustituye a `deploy-firebase.yml`. Con un error de tipos metido a propósito, `npm run build` falla en local. Falta verlo en verde en GitHub con el PR. Desde T2 también ejecuta `npm test`.
 
-- [ ] **T2 · Tests unitarios** — *Base*
+- [x] **T2 · Tests unitarios** — *Base* — `0084544`
   - **Arreglo:** Vitest con Testing Library, y MSW para simular el backend sin red. Lo primero que se cubre:
     - `getErrorMessage`.
     - El interceptor del 401: limpia la sesión y vuelve al login, salvo en el propio login.
@@ -114,6 +127,7 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
     - Los filtros del listado leídos y escritos en la URL.
     - Las acciones del detalle (asignar, quitar asignación, reabrir, borrar), comprobando la petición exacta que se envía.
   - **Verificación:** se rompe algo a propósito y los tests tienen que fallar.
+  - **Hecho:** 27 tests en `src/**/*.test.ts(x)`, con ayudantes en `src/test/`. Fallan con cada una de estas seis roturas: el mensaje del backend, la excepción del login en el 401, la comprobación de rol, el filtro «Abiertas» en la URL, el cuerpo de reabrir y la llamada de quitar asignación. La redirección al login pasa por `loginRedirect` (en `client.ts`) para poder espiarla, porque jsdom no navega. Hace lo mismo que antes. Comprobado en el navegador: con un token falso, el backend real responde 401 y el portal borra el token y vuelve a `/login`.
 
 - [ ] **T3 · Tests de capturas de las páginas** — *Base*
   - **Arreglo:** Playwright con el backend simulado (MSW) y datos fijos: una captura de referencia de cada página y de sus diálogos, comparada píxel a píxel en cada pasada, como M2 en la app. Google Maps se sustituye por un recuadro fijo.
@@ -171,9 +185,10 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 
 ## H. Build
 
-- [ ] **H1 · Versiones y metadatos** — *Base*
+- [x] **H1 · Versiones y metadatos** — *Base* — `ce37296`
   - Alinear Node en `.nvmrc` (22), `engines` (>=20.19) y el CI.
   - Darle a `package.json` la versión real del portal (hoy `0.0.0`).
+  - **Hecho:** versión `1.1.0` en `package.json` y `package-lock.json`. El CI lee `.nvmrc` (22), que cumple `engines`. `engines` no se toca porque Railway decide con él la versión de Node (ver «Para decidir»). Un test comprueba las tres cosas.
 
 ---
 
@@ -216,3 +231,6 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 |---|---|---|---|
 | 2026-12-16 | Roadmap creado | — | Revisión completa del portal (API, sesión, páginas, build y despliegue) tras terminar la fase 6 de la app. |
 | 2026-12-17 | Estado y cómo retomar | — | Forma de trabajar, contexto del backend (D2, D5) y de la migración a Google Cloud, y nuevo orden por el saldo de uso: T3 pasa a después del 22/12. |
+| 2026-12-17 | T1 | `1f45c53` | Workflow de CI (build, lint y, desde T2, tests) con el Node de `.nvmrc`. Sustituye al de Firebase. |
+| 2026-12-17 | T2 | `0084544` | Vitest, Testing Library y MSW: 27 tests. `loginRedirect` para poder probar el 401. |
+| 2026-12-17 | H1 | `ce37296` | Versión 1.1.0. `engines` queda pendiente de decidir por Railway. |
