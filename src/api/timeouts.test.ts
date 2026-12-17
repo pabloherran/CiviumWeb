@@ -34,7 +34,9 @@ describe('tiempos de espera (D2)', () => {
   it('los PDF, que el backend tarda en generar, esperan 2 minutos', async () => {
     const recorder = recordTimeouts()
     stop = recorder.stop
-    const pdf = () => new HttpResponse(new Blob(['%PDF']), { headers: { 'Content-Type': 'application/pdf' } })
+    // Cuerpo de texto y no un Blob: el Blob de jsdom no vale como cuerpo de
+    // la respuesta simulada en Node 22, y MSW contestaría con un 500.
+    const pdf = () => new HttpResponse('%PDF', { headers: { 'Content-Type': 'application/pdf' } })
     server.use(
       http.get(api('incidencias/inc-1/pdf'), pdf),
       http.get(api('admin/purge-batches/pb-1/pdf'), pdf),
