@@ -27,7 +27,7 @@ const SECURITY_HEADERS = [
   'X-Content-Type-Options',
   'Referrer-Policy',
   'Permissions-Policy',
-  'Content-Security-Policy-Report-Only',
+  'Content-Security-Policy',
 ]
 
 describe('serve.json: cabeceras de seguridad', () => {
@@ -52,10 +52,10 @@ describe('serve.json: cabeceras de seguridad', () => {
   })
 })
 
-describe('serve.json: política de contenido (D3)', () => {
+describe('serve.json: política de contenido (D3 y D3b)', () => {
   /** Las fuentes permitidas de cada directiva de la CSP. */
   function csp(): Record<string, string[]> {
-    const value = headersForEveryPath()['Content-Security-Policy-Report-Only'] ?? ''
+    const value = headersForEveryPath()['Content-Security-Policy'] ?? ''
     return Object.fromEntries(
       value
         .split(';')
@@ -65,9 +65,9 @@ describe('serve.json: política de contenido (D3)', () => {
     )
   }
 
-  it('de momento solo informa: no bloquea nada hasta comprobarla con una sesión real', () => {
-    expect(headersForEveryPath()['Content-Security-Policy-Report-Only']).toBeTruthy()
-    expect(headersForEveryPath()['Content-Security-Policy']).toBeUndefined()
+  it('se aplica de verdad (D3b), tras comprobar con una sesión real que no daba avisos', () => {
+    expect(headersForEveryPath()['Content-Security-Policy']).toBeTruthy()
+    expect(headersForEveryPath()['Content-Security-Policy-Report-Only']).toBeUndefined()
   })
 
   it('solo deja ejecutar scripts propios y los de Google Maps, nunca scripts en línea', () => {

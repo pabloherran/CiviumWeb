@@ -78,7 +78,7 @@ Es una SPA estática: `npm run build` genera `dist/`.
 
 `public/serve.json`, que Vite copia a `dist/`, añade las cabeceras de seguridad (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`). Funciona igual en cualquier hosting que use `serve`.
 
-También lleva una política de contenido (CSP) que de momento solo informa (`Content-Security-Policy-Report-Only`): no bloquea nada y escribe en la consola del navegador lo que la incumpliría. Para activarla, se renombra la cabecera a `Content-Security-Policy` en `serve.json` y `firebase.json`, después de recorrer el portal con una sesión real, mapa incluido, sin avisos en la consola.
+También lleva una política de contenido (CSP, `Content-Security-Policy`): solo se ejecutan scripts del portal y de Google Maps, nunca en línea, y nadie puede incrustar el portal. Si se añade un servicio externo nuevo, hay que permitir su dominio en `serve.json` y `firebase.json`, o el navegador lo bloqueará (las capturas fallan si una página da un aviso de la CSP).
 
 ### Destino previsto: Firebase Hosting
 

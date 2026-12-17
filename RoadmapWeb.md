@@ -29,7 +29,8 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 - **Fase 2** (S1, R1, C3, H2 y S3): PR #2 (`58391d4`), desplegada el 17/12. En producción, `www.urvium.es` envía las cabeceras de S1 en todas las rutas. La build salió bien, pero no se ha podido confirmar desde los logs que use Node 22.
 - **Fase 3** (R2, R3, S2 y C4): PR #3 (`8f237fc`), desplegada el 17/12. En producción, `index.html` y las rutas salen con `no-cache` y los archivos de `assets/` con `immutable`.
 - **Fase 4** (T3, C2 y C1): adelantada por decisión de Pablo del 17/12. PR #4 (`ca51511`), desplegada el 17/12. Las 26 capturas coinciden también en el Windows del CI.
-- **Fase 5** (D1–D4): Pablo eligió las cuatro opciones recomendadas el 17/12. Están en la rama `fase-5-decisiones`, que aún no está subida.
+- **Fase 5** (D1–D4): Pablo eligió las cuatro opciones recomendadas el 17/12. PR #5 (`88956a4`), desplegada el 17/12.
+- **Fase 6** (D3b): Pablo recorrió el portal sin avisos de la CSP. Está en la rama `fase-6-csp`, que aún no está subida.
 - Decisiones de Pablo del 17/12: conservar Firebase como destino futuro, pasar a Node 22 y arreglar `npm audit` en la fase 2.
 - Node 26 está instalado en el PC de Pablo (winget, 17/12). El CI usa el 22 de `.nvmrc`.
 - `npm test` ejecuta Vitest. El backend se simula con MSW, y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
@@ -37,12 +38,11 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 
 **Pendiente:**
 
-- Fase 5: subir la rama y abrir el PR cuando Pablo lo diga.
-- Pablo, con su sesión y tras desplegar la fase 5: recorrer el portal con la consola del navegador abierta, mapa incluido, y ver si aparece algún aviso de «Content Security Policy». Si no hay ninguno, se activa la CSP de verdad (tarea D3b).
+- Fase 6: subir la rama y abrir el PR cuando Pablo lo diga. Tras desplegarla, comprobar en `www.urvium.es` que llega `Content-Security-Policy` y que el portal carga.
 - Pablo, con su sesión: recorrer el listado, las estadísticas, los usuarios y los municipios cliente (R1). Abrir dos veces el detalle de una incidencia con foto y ver en las herramientas de desarrollo («Red») que la segunda vez la foto sale de la caché (R3).
 - Confirmar en el log de build de Railway que se usa Node 22 (H2).
 
-**Siguiente:** D3b, activar la CSP, cuando Pablo haya comprobado que no da avisos. No quedan más tareas en el roadmap.
+**Siguiente:** no quedan tareas en el roadmap. Lo que sigue abierto está en «Lo que la baja».
 
 **Fuera del roadmap:** `https://urvium.es` (sin `www`) no funciona. En el DNS faltan el CNAME a `7gad4ze6.up.railway.app` y el TXT de verificación `_railway-verify` que pide Railway. Solo lo puede arreglar Pablo en su proveedor de DNS.
 
@@ -86,7 +86,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 ---
 
-## Valoración actual: 9/10 (17/12/2026)
+## Valoración actual: 9,5/10 (17/12/2026)
 
 **Lo que está bien:**
 
@@ -101,9 +101,8 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 
 **Lo que la baja:**
 
-1. **La CSP solo informa** hasta que Pablo la compruebe con su sesión (D3b).
-2. Las acciones de estadísticas, usuarios, mapa y purga solo se prueban con capturas, no con tests unitarios.
-3. Quedan estilos dentro del código en otros sitios (6), fuera del alcance de C2.
+1. Las acciones de estadísticas, usuarios, mapa y purga solo se prueban con capturas, no con tests unitarios.
+2. Quedan estilos dentro del código en otros sitios (6), fuera del alcance de C2.
 
 ---
 
@@ -116,6 +115,7 @@ Si el saldo se acaba a mitad, se para al terminar una tarea, con su commit hecho
 | 3. Lo que queda de lo barato | Cerrar los detalles | R2, R3, S2, C4 ✅ |
 | 4. Después del 22/12 | Capturas y refactor | T3, C1, C2 ✅ |
 | 5. Decisiones | Lo que se nota, decidido por Pablo | D1, D2, D3, D4 ✅ |
+| 6. CSP | Activarla tras comprobarla | D3b ✅ |
 | Decisiones | Solo con tu aprobación | D1, D2, D3, D4 |
 
 Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»). T3 pasa a la fase 4 porque solo hace falta antes de C1 y C2, que son las tareas que pueden cambiar algo visible.
@@ -258,8 +258,9 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
     - `serve.json` y `firebase.json` envían la política. Permite scripts del portal y de Google Maps, nunca en línea; la API, las fotos `blob:` y Google Fonts. Nadie puede incrustar el portal.
     - Las capturas se sirven ahora con `serve` y fallan si una página da un aviso de la CSP. Al quitar `blob:` de `img-src` fallan las dos capturas con foto.
     - El mapa de verdad no se puede probar sin la clave y la sesión de Pablo: por eso falta D3b.
-- [ ] **D3b · Activar la CSP** — *Baja*
+- [x] **D3b · Activar la CSP** — *Baja* — `39ae656`
   - Cuando Pablo haya recorrido el portal sin avisos en la consola, cambiar `Content-Security-Policy-Report-Only` por `Content-Security-Policy` en `serve.json` y `firebase.json`.
+  - **Hecho:** Pablo no vio avisos el 17/12. La cabecera ya bloquea. El test exige la versión que bloquea y antes fallaba. Si se quita `blob:` de `img-src`, fallan las dos capturas con foto.
 
 - [x] **D4 · Cargar cada página solo cuando se abre** ⚠️ — `8d6fba0`
   - Hoy toda la web (incluidas las estadísticas, la purga y la librería del mapa) se descarga al entrar en el login.
@@ -305,6 +306,8 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 | 2026-12-17 | C1 | `dcc8dc2` | Usuarios, estadísticas y detalle divididos en piezas; capturas idénticas. |
 | 2026-12-17 | Fase 4 fusionada | `ca51511` | PR #4, CI en verde (capturas en Windows incluidas) y desplegado. |
 | 2026-12-17 | D1 | `2ed0f2c` | `lang="es"`. |
-| 2026-12-17 | D2 | `5d364fc` | 30 s por petición, 2 minutos los PDF. |
+| 2026-12-17 | D2 | `5d364fc`, `94d413c` | 30 s por petición, 2 minutos los PDF. El segundo commit arregla el test en el Node 22 del CI. |
 | 2026-12-17 | D3 | `04fa529` | CSP en modo solo informar; las capturas avisan si se incumple. |
 | 2026-12-17 | D4 | `8d6fba0` | Páginas con `React.lazy`: 141 → 98 KB al entrar. |
+| 2026-12-17 | Fase 5 fusionada | `88956a4` | PR #5, CI en verde y desplegado. `lang="es"`, CSP en modo informe y carga por página comprobados en `www.urvium.es`. |
+| 2026-12-17 | D3b | `39ae656` | CSP activada tras comprobarla Pablo sin avisos. |

@@ -42,8 +42,8 @@ async function shot(page: Page, name: string) {
   await page.setViewportSize({ width: 1280, height: Math.max(800, Math.ceil(height)) })
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true })
   await page.setViewportSize({ width: 1280, height: 800 })
-  // La CSP de serve.json solo informa (D3): si algo de la página la
-  // incumpliera, aquí se vería antes de activarla de verdad.
+  // La CSP de serve.json (D3b): si algo de la página la incumpliera, el
+  // navegador lo bloquearía y lo diría en la consola.
   expect(cspReports.get(page)).toEqual([])
 }
 
