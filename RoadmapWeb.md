@@ -31,6 +31,7 @@ Hoja de ruta para corregir y optimizar **cómo funciona el portal por dentro**, 
 - **Fase 4** (T3, C2 y C1): adelantada por decisión de Pablo del 17/12. PR #4 (`ca51511`), desplegada el 17/12. Las 26 capturas coinciden también en el Windows del CI.
 - **Fase 5** (D1–D4): Pablo eligió las cuatro opciones recomendadas el 17/12. PR #5 (`88956a4`), desplegada el 17/12.
 - **Fase 6** (D3b): Pablo recorrió el portal sin avisos de la CSP. PR #6 (`771f4f1`), desplegada el 17/12. `www.urvium.es` envía `Content-Security-Policy` y el login carga sin avisos en la consola.
+- **Incidente del 17/12, resuelto:** con la CSP activa el portal no conectaba, porque `VITE_API_BASE_URL` en Railway seguía en el dominio antiguo de la marca. Se cambió a `https://api.urvium.es/` (la web ya no usa el nombre antiguo) y desde `b30c3d2` la build falla si la API no está permitida por la CSP (`cspGuard.ts`).
 - Decisiones de Pablo del 17/12: conservar Firebase como destino futuro, pasar a Node 22 y arreglar `npm audit` en la fase 2.
 - Node 26 está instalado en el PC de Pablo (winget, 17/12). El CI usa el 22 de `.nvmrc`.
 - `npm test` ejecuta Vitest. El backend se simula con MSW, y la página de los tests vive en el origen de la API (`vitest.config.ts`) para que jsdom no haga la petición previa de CORS.
@@ -209,7 +210,7 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
   - **Hecho:** clases `map-legend*` en `index.css`. La captura del mapa no cambia, y un test impide que vuelvan los estilos dentro del código del mapa. Antes fallaba.
 
 - [x] **C3 · Restos** — *Baja* — `c1cfb47`
-  - **Borrar lo que no se usa:** `src/components/CiviumLogo.tsx`, `src/assets/vite.svg`, `public/icons.svg` y la carpeta `civium-web-portal/`, que solo tiene un `README` con el dominio antiguo `api.urvium.app`. Su contenido útil pasa al `README.md` de la raíz, que hoy solo tiene un título.
+  - **Borrar lo que no se usa:** el logo antiguo, `src/assets/vite.svg`, `public/icons.svg` y la carpeta del portal antiguo, que solo tiene un `README` con el dominio antiguo `api.urvium.app`. Su contenido útil pasa al `README.md` de la raíz, que hoy solo tiene un título.
   - **Firebase:** `firebase.json`, `.firebaserc.example` y el workflow de Firebase solo tienen sentido si algún día se despliega allí. Se borran o se dejan documentados como alternativa (tú decides). **Recomendación (17/12):** conservarlos y documentarlos, porque la migración a Google Cloud con el primer cliente puede llevar la web a Firebase Hosting. El workflow sí lo sustituye T1.
   - **Hecho:** borrados los cuatro restos. El `README.md` de la raíz explica el stack, los scripts, el CI, el despliegue en Railway y Firebase Hosting como destino previsto. Pablo decidió conservar Firebase. Un test impide que vuelvan los restos o el dominio antiguo.
 
@@ -326,3 +327,5 @@ Se reordenó el 17/12/2026 por el saldo de uso (ver «Estado y cómo retomar»).
 | 2026-12-17 | D3b | `39ae656` | CSP activada tras comprobarla Pablo sin avisos. |
 | 2026-12-17 | Fase 6 fusionada | `771f4f1` | PR #6, CI en verde y desplegado. CSP activa en `www.urvium.es` y login sin avisos. |
 | 2026-12-17 | Roadmap | — | Pendientes de Pablo reunidos en un solo sitio. Nuevas tareas opcionales T4, C5 y C6. |
+| 2026-12-17 | Incidente CSP | `b30c3d2` | El portal no conectaba: `VITE_API_BASE_URL` de Railway seguía en el dominio antiguo. Variable cambiada a `api.urvium.es` y build que falla si la API no está en la CSP. |
+| 2026-12-17 | Nombre antiguo fuera | — | Ningún archivo del portal nombra ya la marca antigua; un test lo comprueba. La dirección de Railway de la web pasa a una con «urvium». |

@@ -78,7 +78,7 @@ Es una SPA estática: `npm run build` genera `dist/`.
 
 `public/serve.json`, que Vite copia a `dist/`, añade las cabeceras de seguridad (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`). Funciona igual en cualquier hosting que use `serve`.
 
-También lleva una política de contenido (CSP, `Content-Security-Policy`): solo se ejecutan scripts del portal y de Google Maps, nunca en línea, y nadie puede incrustar el portal. Si se añade un servicio externo nuevo, hay que permitir su dominio en `serve.json` y `firebase.json`, o el navegador lo bloqueará (las capturas fallan si una página da un aviso de la CSP).
+También lleva una política de contenido (CSP, `Content-Security-Policy`): solo se ejecutan scripts del portal y de Google Maps, nunca en línea, y nadie puede incrustar el portal. Si se añade un servicio externo nuevo, hay que permitir su dominio en `serve.json` y `firebase.json`, o el navegador lo bloqueará (las capturas fallan si una página da un aviso de la CSP). Además, `npm run build` falla si `VITE_API_BASE_URL` apunta a un dominio que la CSP no permite (`cspGuard.ts`): así, una variable mal puesta en Railway no deja el portal sin conectar.
 
 ### Destino previsto: Firebase Hosting
 
